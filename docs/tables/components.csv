@@ -1,0 +1,29 @@
+id,name,class,variants,states,default_size,usage
+CMP-01,Button,.btn,Primary;Accent;Ghost;Soft;Danger;Sm;Xs;Block,Default;Hover;Active;Focus;Disabled;Loading,40px,Thao tác chính hoặc phụ
+CMP-02,Icon button,.icon-btn,Default;Bell,Default;Hover;Focus;Disabled,38px,Icon-only có aria-label
+CMP-03,Input,.field,Text;Email;Password;Number;Search,Default;Focus;Invalid;Disabled,43px,Form nhập liệu
+CMP-04,Textarea,.field,Essay;Feedback;Content,Default;Focus;Invalid;Disabled,Min 90px,Nội dung dài
+CMP-05,Select,.field,Default;Filter,Default;Focus;Invalid;Disabled,43px,Lựa chọn
+CMP-06,Checkbox,.check,Terms;Remember,Unchecked;Checked;Focus;Disabled,16px,Đồng ý hoặc ghi nhớ
+CMP-07,Switch,.switch,Maintenance;Approve;Motion,Off;On;Disabled,42x24,Toggle cài đặt
+CMP-08,Card,.card,.card-pad;.card-hover,Default;Hover;Loading;Empty,Radius 14,Khối nội dung
+CMP-09,Badge,.badge,Ok;Warn;Danger;Info;Brand;Accent,Default,Auto,Trạng thái ngắn
+CMP-10,Chip,.chip,Tag;Filter,Default;Hover;Active,32px,Lọc tag
+CMP-11,Notice,.notice,Default;Info;Warn;Danger,Default,Auto,Thông báo inline
+CMP-12,Toast,.toast,Ok;Err,Enter;Visible;Exit,Max 360,Xác nhận ngắn
+CMP-13,Tabs,.tabs,Default;Settings;Result,Default;Active;Overflow,42px,Đổi nội dung cùng cấp
+CMP-14,KPI,.kpi,Brand;Accent;Warn;Info,Default;Loading,Min 116,Khối số liệu
+CMP-15,Progress,.progress,Default;Small,0%;Partial;100%,9px,Thanh tiến độ có text
+CMP-16,Table,.tbl,Default;Compact;Actions,Default;Hover;Selected;Empty,Min width 640,Dữ liệu dạng bảng
+CMP-17,Dialog,.dlg,Info;Confirm;Danger,Open;Closed;Focus trap,Max 560,Xác nhận hoặc form
+CMP-18,Avatar,.avatar,Sm;Lg;Xl,Image;Initials,32/64/88,Đại diện user
+CMP-19,Empty,.empty,List;No data;Missing id,Default;With action,Padding 46,Danh sách không có dữ liệu
+CMP-20,Skeleton,.skeleton,Line 14;Line 40;Card,Loading;Reduced motion,10 radius,Placeholder tải
+CMP-21,Matrix,.mat,Standard;Inline;Highlight,Default;Computed,13px,Ma trận toán học
+CMP-22,Formula,.formula,Equation;Code,Default;Overflow,13px,Công thức và phép tính
+CMP-23,Step,.step,Default;Active;Done,Current;Previous;Next,Timeline,Bước giải
+CMP-24,Flashcard,.deck,Front;Back;Flipped,Default;Flipped;Empty,300px,Học thuật ngữ
+CMP-25,Mascot,.mascot,Shin;Pencil;Kazama;Nene;Bo,Happy;Sad;Thinking,72–150,Nhân vật SVG
+CMP-26,Banner,.banner,Hero;Matrix;Community,Playing;Paused;Static,Canvas,Banner học tập
+CMP-27,Breadcrumb,.breadcrumb,Default;Course;Admin,Default,Auto,Điều hướng vị trí
+CMP-28,Search,.search,Page;Table;Filter,Default;Filled;Empty,43px,Tìm kiếm có icon

@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VectorSpace — Đại số tuyến tính</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230e9f8a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css?v=20261126-5">
+</head>
+<body>
+  <a class="skip-link" href="#main">Bỏ qua điều hướng</a>
+  <div id="header-root"></div>
+
+  <main id="main">
+    <!-- Hero banner động -->
+    <section class="hero-band">
+      <canvas id="heroBanner" aria-hidden="true"></canvas>
+      <div class="hero-floats" aria-hidden="true">
+        <span style="top:12%;left:4%;font-size:26px;color:var(--violet)">λ</span>
+        <span style="top:64%;left:2%;font-size:20px;color:var(--pink);animation-delay:1.2s">∑</span>
+        <span style="top:5%;left:38%;font-size:18px;color:var(--amber);animation-delay:.6s">det</span>
+        <span style="bottom:4%;left:30%;font-size:22px;color:var(--blue);animation-delay:2s">ℝ³</span>
+        <span style="top:8%;right:6%;font-size:24px;color:var(--brand-2);animation-delay:1.6s">A⁻¹</span>
+        <span style="top:70%;right:3%;font-size:20px;color:var(--violet);animation-delay:.9s">θ</span>
+      </div>
+      <div class="container hero">
+        <div>
+          <span class="eyebrow rise">MATH333 · Đại số tuyến tính</span>
+          <h1 class="rise" style="animation-delay:.08s">Học Đại số tuyến tính bằng <em>hình ảnh</em>, không chỉ công thức.</h1>
+          <p class="lead rise" style="animation-delay:.16s">Vector, ma trận, định thức và hệ toạ độ — khó hình dung trên giấy, dễ hình dung trong không gian 3D. Kéo, xoay, nhập ma trận để <b>thấy</b> điều gì đang xảy ra.</p>
+          <div class="hero-cta rise" style="animation-delay:.24s">
+            <a class="btn btn-primary" href="vector-visual.html">Mở phòng lab 3D →</a>
+            <a class="btn btn-ghost" href="courses.html">Xem khóa học</a>
+          </div>
+          <div class="hero-note rise" style="animation-delay:.32s">
+            <span>✔ 2 không gian mô phỏng 2D/3D</span>
+            <span>✔ 230 câu tự luận </span>
+            <span>✔ 3 vai trò · dữ liệu mock</span>
+          </div>
+          <div class="hero-buddy rise" style="animation-delay:.4s">
+            <span data-mascot="shin" data-size="92"></span>
+            <div class="bubble">Chào cậu, tớ là <b>Shin</b>! Cùng Kazama, Nene, Bo và Bút Chì khám phá Đại số tuyến tính qua hình ảnh nhé.<small>nhóm bạn đồng hành</small></div>
+          </div>
+        </div>
+        <div class="hero-stage rise" style="animation-delay:.2s">
+          <div class="stage-float stage-float-det" aria-hidden="true"><span>det</span><b>≠ 0</b></div>
+          <div class="stage-float stage-float-map" aria-hidden="true">x <span>↦</span> Ax</div>
+          <div class="stage-frame">
+            <div class="canvas-box canvas-h-420">
+              <div class="stage-tag"><span class="badge badge-brand"><span class="dot"></span> Ma trận 3x3 → khối lập phương</span></div>
+              <div class="stage-toolbar">
+                <button class="icon-btn" id="zIn" aria-label="Phóng to">+</button>
+                <button class="icon-btn" id="zOut" aria-label="Thu nhỏ">-</button>
+                <button class="icon-btn" id="zReset" aria-label="Đặt lại góc nhìn">⟲</button>
+              </div>
+              <canvas id="heroCanvas" aria-label="Mô phỏng 3D: ảnh của khối lập phương đơn vị qua ma trận"></canvas>
+              <div class="canvas-hint"><span>Kéo để xoay · Cuộn chuột để zoom</span><span class="mono" id="heroDet" aria-live="polite">det M ≈ 0.834</span></div>
+            </div>
+            <div class="stage-presets" role="group" aria-label="Chọn phép biến đổi ma trận">
+              <span class="stage-presets-label">Thử ngay</span>
+              <div class="stage-preset-list">
+                <button type="button" class="stage-preset active" data-matrix-preset="mix" aria-pressed="true">Tổng hợp</button>
+                <button type="button" class="stage-preset" data-matrix-preset="rotate" aria-pressed="false">Xoay</button>
+                <button type="button" class="stage-preset" data-matrix-preset="shear" aria-pressed="false">Trượt</button>
+                <button type="button" class="stage-preset" data-matrix-preset="flatten" aria-pressed="false">Ép dẹt</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Số liệu -->
+    <section class="container sec-sm">
+      <div class="grid cols-4">
+        <div class="card card-pad stat-pop"><div class="num strong" style="font-size:26px">2</div><div class="muted small">không gian mô phỏng (2D &amp; 3D)</div></div>
+        <div class="card card-pad stat-pop"><div class="num strong" style="font-size:26px">100</div><div class="muted small">flashcard khái niệm cốt lõi</div></div>
+        <div class="card card-pad stat-pop"><div class="num strong" style="font-size:26px">230</div><div class="muted small">câu hỏi tự luận, 3 mức độ</div></div>
+        <div class="card card-pad stat-pop"><div class="num strong" style="font-size:26px">4</div><div class="muted small">vai trò: Khách · SV · GV · Admin</div></div>
+      </div>
+    </section>
+
+    <!-- Shin và nhóm bạn -->
+    <section class="container sec-sm">
+      <div class="sec-head">
+        <div>
+          <span class="eyebrow pink">Những người bạn nhỏ của VectorSpace</span>
+          <h2>Học toán cùng Shin và những người bạn</h2>
+          <p>Mỗi bạn mang một cách nghĩ khác nhau: tò mò, logic, sáng tạo và kiên nhẫn. Chúng ta hãy cùng nhau biến công thức khô khan thành niềm vui khám phá.</p>
+        </div>
+      </div>
+      <div class="crew-grid">
+        <article class="card card-pad crew-card">
+          <span data-mascot="shin" data-size="96"></span>
+          <b class="crew-name">Shin</b><span class="crew-role">Người bạn tò mò</span>
+          <div class="crew-speech">“Kéo thử khối lập phương xem ma trận làm gì nhé!”</div>
+        </article>
+        <article class="card card-pad crew-card">
+          <span data-mascot="kazama" data-size="96"></span>
+          <b class="crew-name">Kazama</b><span class="crew-role">Người bạn logic</span>
+          <div class="crew-speech">“Từng bước một, mình sẽ giải ra đáp án!”</div>
+        </article>
+        <article class="card card-pad crew-card">
+          <span data-mascot="nene" data-size="96"></span>
+          <b class="crew-name">Nene</b><span class="crew-role">Người bạn sáng tạo</span>
+          <div class="crew-speech">“Hãy vẽ hình để nhớ khái niệm nhé!”</div>
+        </article>
+        <article class="card card-pad crew-card">
+          <span data-mascot="bo" data-size="96"></span>
+          <b class="crew-name">Bo</b><span class="crew-role">Người bạn kiên nhẫn</span>
+          <div class="crew-speech">“Câu khó hãy bình tĩnh, bạn sẽ làm được!”</div>
+        </article>
+        <article class="card card-pad crew-card">
+          <span data-mascot="pencil" data-size="96"></span>
+          <b class="crew-name">Bút Chì</b><span class="crew-role">Người bạn vẽ hình</span>
+          <div class="crew-speech">“Một sơ đồ nhỏ giúp bạn hiểu bài nhanh hơn!”</div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 3 cách học trực quan -->
+    <section class="container sec">
+      <div class="sec-head">
+        <div>
+          <span class="eyebrow violet">Điểm nhấn sáng tạo</span>
+          <h2>Ba cách truyền đạt kiến thức trực quan</h2>
+          <p>Không chỉ ra đáp án — hệ thống cho bạn <b>nhìn</b> phép toán, <b>bấm</b> từng bước và <b>tự kiểm tra</b> hiểu biết.</p>
+        </div>
+      </div>
+      <div class="grid cols-3">
+        <a class="card card-hover feature-card feature-lab" href="vector-visual.html">
+          <div class="feature-art" aria-hidden="true">
+            <span class="feature-number">01</span>
+            <svg class="feature-cube" viewBox="0 0 320 160" fill="none">
+              <defs><linearGradient id="labCube" x1="90" y1="35" x2="235" y2="140" gradientUnits="userSpaceOnUse"><stop stop-color="#2dd4bf"/><stop offset="1" stop-color="#4f46e5"/></linearGradient></defs>
+              <path d="M45 126H277M160 22V145" stroke="currentColor" stroke-opacity=".18" stroke-dasharray="4 6"/>
+              <path d="M95 122 160 48 226 122 160 145Z" fill="url(#labCube)" fill-opacity=".13" stroke="url(#labCube)" stroke-width="2"/>
+              <path d="M160 48V19L226 56V122M160 48 226 56M160 145V118L226 122M95 122 160 118 226 122" stroke="url(#labCube)" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M160 118 95 122M160 118 160 48" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5"/>
+              <circle cx="160" cy="118" r="5" fill="#0e9f8a"/><circle cx="95" cy="122" r="4" fill="#ec4899"/><circle cx="226" cy="122" r="4" fill="#f59e0b"/>
+              <path d="m249 48 8-12 8 12M257 36v24" stroke="#ec4899" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <span class="feature-art-note">kéo · xoay · khám phá</span>
+          </div>
+          <div class="feature-body">
+            <div class="flex between mb-8"><span class="feature-kicker">Không gian trực quan</span><span class="feature-meta">2D + 3D</span></div>
+            <h3>Phòng lab 3D</h3>
+            <p class="muted small mt-8">Biến ma trận thành chuyển động: xem vector, khối lập phương và định thức thay đổi ngay trước mắt.</p>
+            <span class="feature-link">Mở mô phỏng <span>→</span></span>
+          </div>
+        </a>
+        <a class="card card-hover feature-card feature-matrix" href="matrix-practice.html">
+          <div class="feature-art" aria-hidden="true">
+            <span class="feature-number">02</span>
+            <div class="matrix-art">
+              <span class="matrix-bracket">[</span>
+              <div class="matrix-cells"><i>1</i><i>2</i><i>0</i><i>−1</i><i>3</i><i>1</i></div>
+              <span class="matrix-bracket">]</span>
+              <span class="matrix-arrow">⟶</span>
+              <div class="matrix-result"><span>✓</span><b>x</b></div>
+            </div>
+            <span class="feature-art-note">từng bước · không đoán</span>
+          </div>
+          <div class="feature-body">
+            <div class="flex between mb-8"><span class="feature-kicker">Tính toán chính xác</span><span class="feature-meta">Gauss</span></div>
+            <h3>Máy tính ma trận từng bước</h3>
+            <p class="muted small mt-8">Hiểu từng phép khử, tua tiến/lùi và kiểm tra hạng, định thức, nghịch đảo bằng số hữu tỉ.</p>
+            <span class="feature-link">Bắt đầu tính <span>→</span></span>
+          </div>
+        </a>
+        <a class="card card-hover feature-card feature-deck" href="flashcards.html">
+          <div class="feature-art" aria-hidden="true">
+            <span class="feature-number">03</span>
+            <div class="deck-art">
+              <div class="deck-card deck-card-back"><span>VECTOR</span><b>v →</b></div>
+              <div class="deck-card deck-card-mid"><span>DETERMINANT</span><b>det A</b></div>
+              <div class="deck-card deck-card-front"><small>THUẬT NGỮ HÔM NAY</small><b>Ma trận</b><span>Một bộ số có tổ chức ↦</span></div>
+            </div>
+            <span class="feature-art-note">mỗi ngày một chút</span>
+          </div>
+          <div class="feature-body">
+            <div class="flex between mb-8"><span class="feature-kicker">Nhớ lâu hơn</span><span class="feature-meta">100 thẻ</span></div>
+            <h3>Flashcard + Hỏi đáp</h3>
+            <p class="muted small mt-8">Lật thẻ, đánh dấu mức nhớ và hỏi giảng viên khi có điều chưa rõ — học một mình nhưng không lạc lõng.</p>
+            <span class="feature-link">Ôn nhanh <span>→</span></span>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <!-- Ứng dụng cụ thể -->
+    <section class="container sec">
+      <div class="sec-head">
+        <div>
+          <span class="eyebrow pink">Ứng dụng cụ thể</span>
+          <h2>Đại số tuyến tính xuất hiện ở đâu?</h2>
+        </div>
+        <a class="btn btn-ghost btn-sm" href="essay-practice.html">Luyện bài ứng dụng</a>
+      </div>
+      <div class="grid auto-4">
+        <div class="card card-pad">
+          <div class="tile-ic mb-16">📐</div>
+          <h4>Định thức = thể tích</h4>
+          <p class="muted small mt-8">|det| là hệ số co giãn diện tích/thể tích. det = 0 nghĩa là phép biến đổi “ép dẹt” không gian.</p>
+          <a class="small strong" href="vector-visual.html#mod-3d">Thí nghiệm 3D →</a>
+        </div>
+        <div class="card card-pad">
+          <div class="tile-ic pink mb-16">🎮</div>
+          <h4>Đồ hoạ &amp; game</h4>
+          <p class="muted small mt-8">Mọi thao tác xoay/phóng camera đều là nhân ma trận 4x4 với toạ độ điểm. Ma trận xoay có det = 1.</p>
+          <a class="small strong" href="vector-visual.html#mod-2d">Xem biến đổi 2D →</a>
+        </div>
+        <div class="card card-pad">
+          <div class="tile-ic amber mb-16">🧪</div>
+          <h4>Cân bằng hoá học</h4>
+          <p class="muted small mt-8">Cân bằng CH₄ + O₂ → CO₂ + H₂O chính là giải hệ phương trình tuyến tính thuần nhất.</p>
+          <a class="small strong" href="essay-practice.html">Giải bài tập này →</a>
+        </div>
+        <div class="card card-pad">
+          <div class="tile-ic blue mb-16">📊</div>
+          <h4>Dữ liệu &amp; AI</h4>
+          <p class="muted small mt-8">Hồi quy, PCA, mạng nơ-ron đều dựa trên nhân ma trận và trị riêng — nền tảng của học máy.</p>
+          <a class="small strong" href="essay-practice.html">Bài tự luận về trị riêng →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Khóa học -->
+    <section class="container sec">
+      <div class="sec-head">
+        <div><span class="eyebrow blue">Học liệu</span><h2>Khóa học nổi bật</h2></div>
+        <a class="btn btn-ghost btn-sm" href="courses.html">Tất cả khóa học</a>
+      </div>
+      <div class="grid auto-2" id="coursePreview"></div>
+    </section>
+
+    <!-- Q&A -->
+    <section class="container sec">
+      <div class="split">
+        <div>
+          <div class="sec-head" style="margin-bottom:14px"><div><span class="eyebrow amber">Cộng đồng</span><h2>Hỏi đáp mới nhất</h2></div></div>
+          <div id="qaPreview" class="grid" style="gap:10px"></div>
+          <a class="btn btn-ghost btn-sm mt-16" href="qa.html">Xem toàn bộ hỏi đáp</a>
+        </div>
+        <div class="card card-pad">
+          <h3>Thử ngay với vai trò của bạn</h3>
+          <p class="muted small mt-8 mb-16">Tài khoản demo dùng chung mật khẩu <span class="mono">123456</span>. Vào nhanh để trải nghiệm nghiệp vụ từng vai trò.</p>
+          <div class="demo-accounts">
+            <a class="demo-btn" href="login.html?as=student"><span>👩‍🎓 Đăng nhập Sinh viên</span><span>student@vs.edu.vn</span></a>
+            <a class="demo-btn" href="login.html?as=teacher"><span>👨‍🏫 Đăng nhập Giảng viên</span><span>teacher@vs.edu.vn</span></a>
+            <a class="demo-btn" href="login.html?as=admin"><span>🛠️ Đăng nhập Quản trị viên</span><span>admin@vs.edu.vn</span></a>
+          </div>
+          <hr class="hr">
+          <h4 class="mb-8">Đề tài</h4>
+          <p class="muted small">VectorSpace — Hệ thống hỗ trợ giảng dạy &amp; học tập Đại số tuyến tính.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="footer-root"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/main.js?v=20261126-4"></script>
+  <script src="js/mascots.js"></script>
+  <script src="js/banner.js"></script>
+  <script src="js/gl3d.js"></script>
+  <script>
+    (function () {
+      // Khóa học nổi bật
+      const db = VS.db();
+      const chips = document.getElementById("coursePreview");
+      chips.innerHTML = db.courses.filter(c => c.status !== "archived").slice(0, 2).map(c => {
+        const lessons = db.lessons.filter(l => l.courseId === c.id);
+        return `<a class="card card-pad card-hover" href="courses.html" style="color:inherit">
+          <div class="flex between mb-8"><span class="badge badge-${c.accent === "accent" ? "accent" : "brand"}">${c.code}</span>${VS.badge(c.status)}</div>
+          <h3>${c.title}</h3>
+          <p class="muted small mt-8">${c.summary}</p>
+          <div class="flex flex-wrap xs muted" style="margin-top:14px;gap:14px">
+            <span>📚 ${lessons.length} bài giảng</span><span>🎓 ${c.students} sinh viên</span><span>🗓 ${c.semester}</span>
+          </div>
+        </a>`;
+      }).join("");
+
+      // Q&A mới nhất
+      const qa = db.qa.slice(0, 3);
+      document.getElementById("qaPreview").innerHTML = qa.map(q => `
+        <a class="card card-pad" href="qa.html#/${q.id}" style="color:inherit;padding:15px 18px">
+          <div class="flex between">
+            <b style="font-size:14.5px">${VS.esc(q.title)}</b>
+            ${q.resolved ? '<span class="badge badge-ok">Đã giải</span>' : `<span class="badge badge-warn">${q.answers.length} trả lời</span>`}
+          </div>
+          <div class="flex xs muted" style="margin-top:6px;gap:12px"><span>👍 ${q.votes}</span><span>💬 ${q.answers.length}</span><span>${q.tags.map(t => "#" + t).join(" ")}</span></div>
+        </a>`).join("");
+
+      // Banner động nền hero
+      VS.banner.mount(document.getElementById("heroBanner"), "hero");
+
+      // Mô phỏng 3D trên hero
+      const cv = document.getElementById("heroCanvas");
+      if (cv) {
+        const view = VS.GL3D.create(cv, { yaw: 0.7, pitch: 0.36, dist: 7.6 });
+        const presets = {
+          mix: [[1, 0.45, 0], [0, 0.8, 0.25], [0.3, 0, 1]],
+          rotate: [[0, -1, 0], [1, 0, 0], [0, 0, 1]],
+          shear: [[1, 0.8, 0], [0, 1, 0], [0, 0, 1]],
+          flatten: [[1, 0, 0], [0, 1, 0], [0, 0, 0.12]]
+        };
+        let M = presets.mix;
+        const detText = document.getElementById("heroDet");
+        const det3 = (m) => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+        view.scene = (ctx, v) => {
+          const c = v.colors();
+          v.drawGrid({ size: 2.4, step: 0.5 });
+          v.drawAxes({ size: 2.3 });
+          v.drawCube(M, { t: 1, color: c.accent, faceOpacity: 0.05 });
+          VS.M3.columns(M).forEach((col, i) => v.drawArrow([0, 0, 0], col, { color: c.brand, width: 3, label: "c" + "₁₂₃"[i] }));
+        };
+        document.querySelectorAll("[data-matrix-preset]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            M = presets[btn.dataset.matrixPreset];
+            detText.textContent = "det M ≈ " + det3(M).toFixed(3);
+            document.querySelectorAll("[data-matrix-preset]").forEach((item) => {
+              const active = item === btn;
+              item.classList.toggle("active", active);
+              item.setAttribute("aria-pressed", String(active));
+            });
+            view.invalidate();
+          });
+        });
+        view.setAuto(true);
+        document.getElementById("zIn").onclick = () => view.zoomBy(0.85);
+        document.getElementById("zOut").onclick = () => view.zoomBy(1.18);
+        document.getElementById("zReset").onclick = () => { view.reset(); view.invalidate(); };
+      }
+    })();
+  </script>
+</body>
+</html>

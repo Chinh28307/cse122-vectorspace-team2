@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bảng trạng thái · VectorSpace Design Handoff</title>
+  <link rel="stylesheet" href="../css/style.css?v=20261126-5">
+  <style>
+    body { background: var(--bg); }
+    .board-head { padding: 34px 0 10px; }
+    .board-head h1 { font-size: clamp(26px, 4vw, 38px); letter-spacing: -.03em; }
+    .board-grid { padding-bottom: 48px; row-gap: 20px; }
+    .state-card { padding: 22px; min-height: 286px; display: flex; flex-direction: column; gap: 14px; }
+    .state-card h2 { font-size: 16px; }
+    .state-card .state-code { font: 12px var(--mono); color: var(--muted); }
+    .state-preview { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 16px; background: var(--surface-2); border-radius: 10px; }
+    .state-note { color: var(--muted); font-size: 12.5px; }
+    .state-card .empty { padding: 8px; }
+    .state-card .empty .empty-ic { width: 42px; height: 42px; border-radius: 13px; margin-bottom: 8px; }
+    .state-card .empty h3 { font-size: 14px; }
+    .confirm-demo { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; box-shadow: var(--shadow); }
+    .exam-timer { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .exam-timer b { font: 24px var(--mono); color: var(--danger); }
+    @media (max-width: 980px) { .state-card { grid-column: span 6; } }
+    @media (max-width: 720px) { .state-card { grid-column: 1 / -1; min-height: 0; } }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Bỏ qua điều hướng</a>
+  <main id="main">
+    <section class="container">
+      <header class="board-head">
+        <span class="eyebrow">Design handoff · v1.1</span>
+        <h1>Bảng trạng thái giao diện</h1>
+        <p class="muted">Các mẫu dùng trực tiếp token và class của VectorSpace: tải, rỗng, lỗi, chờ, thành công, khoá và xác nhận.</p>
+      </header>
+      <div class="vs-grid board-grid">
+        <article class="card state-card vs-col-4">
+          <div><span class="state-code">ST-L</span><h2>Đang tải</h2></div>
+          <div class="state-preview" aria-busy="true" aria-label="Đang tải danh sách">
+            <div class="skeleton h-40"></div><div class="skeleton h-14"></div><div class="skeleton h-14" style="width:72%"></div>
+          </div>
+          <p class="state-note">Giữ kích thước, có nhãn trợ năng và không nhấp lại.</p>
+        </article>
+        <article class="card state-card vs-col-4">
+          <div><span class="state-code">ST-L / Button</span><h2>Nút đang xử lý</h2></div>
+          <div class="state-preview">
+            <button class="btn btn-primary" disabled>Đang kiểm tra…</button>
+            <button class="btn btn-ghost" disabled>Lưu điểm</button>
+          </div>
+          <p class="state-note">Đổi nhãn và khoá nút; giữ chiều rộng để không nhảy layout.</p>
+        </article>
+        <article class="card state-card vs-col-4">
+          <div><span class="state-code">ST-E</span><h2>Danh sách rỗng</h2></div>
+          <div class="state-preview">
+            <div class="empty"><div class="empty-ic">◇</div><h3>Chưa có đề nào được mở</h3><p class="small muted">Đề mới sẽ xuất hiện ở đây.</p><a class="btn btn-soft btn-sm" href="../courses.html">Xem khóa học</a></div>
+          </div>
+          <p class="state-note">Giải thích vì sao rỗng và đưa ra bước tiếp theo.</p>
+        </article>
+        <article class="card state-card vs-col-4">
+          <div><span class="state-code">ST-X</span><h2>Lỗi nhập liệu</h2></div>
+          <div class="state-preview">
+            <div class="field invalid"><label for="boardScore">Điểm (0 - 10)</label><input id="boardScore" type="number" value="12" min="0" max="10"><span class="err">Điểm phải trong khoảng 0 - 10.</span></div>
+          </div>
+          <p class="state-note">Viền đỏ + chữ lỗi + giữ dữ liệu đã nhập.</p>
+        </article>
+        <article class="card state-card vs-col-4">
+          <div><span class="state-code">ST-X</span><h2>Lỗi hệ thống</h2></div>
+          <div class="state-preview">
+            <div class="notice danger" role="alert"><b>Không thể lưu thay đổi.</b><br>Vui lòng kiểm tra dữ liệu JSON rồi thử lại.</div>
+          </div>
+          <p class="state-note">Thông báo hành động khắc phục, không hiển thị stack trace.</p>
+        </article>
+        <article class="card state-card vs-col-4">
+          <div><span class="state-code">ST-P / ST-R</span><h2>Chờ và từ chối</h2></div>
+          <div class="state-preview">
+            <div class="flex flex-wrap"><span class="badge badge-warn">Chờ duyệt</span><span class="badge badge-danger">Bị từ chối</span><span class="badge badge-info">Bản nháp</span></div>
+            <p class="small muted">Tài khoản giảng viên cần quản trị viên xác minh trước khi kích hoạt.</p>
+          </div>
+          <p class="state-note">Trạng thái có chữ và màu, không chỉ màu sắc.</p>
+        </article>
+        <article class="card state-card vs-col-4">
+          <div><span class="state-code">ST-S</span><h2>Thành công</h2></div>
+          <div class="state-preview">
+            <div class="notice"><b>Đăng ký thành công!</b><br>Tài khoản của bạn đang chờ quản trị viên duyệt.</div>
+            <div class="toast ok" style="position:static;box-shadow:none">Đã lưu thông tin.</div>
+          </div>
+          <p class="state-note">Một hành động không cần nhiều lớp xác nhận đồng thời.</p>
+        </article>
+        <article class="card state-card vs-col-4">
+          <div><span class="state-code">ST-D</span><h2>Không khả dụng</h2></div>
+          <div class="state-preview">
+            <button class="btn btn-primary" disabled>Xuất bản</button>
+            <button class="btn btn-ghost" disabled>Chấm bài</button>
+            <p class="small muted">Chỉ mở khi bài đã có ít nhất một câu hỏi.</p>
+          </div>
+          <p class="state-note">Có hint lý do; không dùng disabled như cách duy nhất báo lỗi.</p>
+        </article>
+        <article class="card state-card vs-col-4">
+          <div><span class="state-code">ST-C</span><h2>Xác nhận thao tác nguy hiểm</h2></div>
+          <div class="state-preview">
+            <div class="confirm-demo"><b>Xoá khóa “Đại số tuyến tính”?</b><p class="small muted mt-8">Chương và bài giảng liên quan cũng sẽ bị xoá.</p><div class="flex mt-16" style="justify-content:flex-end"><button class="btn btn-ghost btn-sm">Huỷ</button><button class="btn btn-danger btn-sm">Xác nhận xoá</button></div></div>
+          </div>
+          <p class="state-note">Nêu đối tượng và hậu quả; nút thoát không màu nguy hiểm.</p>
+        </article>
+        <article class="card state-card vs-col-4">
+          <div><span class="state-code">ST-C / Exam</span><h2>Hết giờ</h2></div>
+          <div class="state-preview">
+            <div class="notice warn"><b>Đã hết giờ làm bài.</b> Hệ thống tự nộp các câu đã trả lời.</div>
+            <div class="exam-timer"><span class="badge badge-danger">Đã nộp</span><b>00:00</b></div>
+          </div>
+          <p class="state-note">Tự nộp một lần; không cho tiếp tục chỉnh sửa.</p>
+        </article>
+        <article class="card state-card vs-col-4">
+          <div><span class="state-code">ST-R / Cancelled</span><h2>Bài đã huỷ</h2></div>
+          <div class="state-preview">
+            <div class="notice warn"><b>Bài đã huỷ.</b> Sinh viên huỷ bài làm trước khi nộp nên không có nội dung để chấm.</div>
+          </div>
+          <p class="state-note">Không hiển thị form chấm điểm cho bài không có nội dung.</p>
+        </article>
+        <article class="card state-card vs-col-4">
+          <div><span class="state-code">ST-S / Progress</span><h2>Tiến độ hoàn thành</h2></div>
+          <div class="state-preview">
+            <div class="flex between small"><b>Khóa Đại số tuyến tính</b><span>75%</span></div>
+            <div class="progress" role="progressbar" aria-label="Tiến độ khóa học" aria-valuemin="0" aria-valuemax="100" aria-valuenow="75"><div style="width:75%"></div></div>
+            <span class="badge badge-ok">Đã hoàn thành 6/8 bài</span>
+          </div>
+          <p class="state-note">Fill hiển thị bằng div hoặc span; luôn có text phần trăm.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

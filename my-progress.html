@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tiến độ của tôi · VectorSpace</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230e9f8a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css?v=20261126-5">
+  <style>
+    .kpi-val { font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
+    .lesson-done { text-decoration: line-through; color: var(--muted); }
+    .hist-filter .chip { font-size: 12px; }
+    .detail-cell { background: var(--bg); }
+    .detail-cell .inner { padding: 4px 0 8px; }
+    .prog-list { display: grid; gap: 8px; }
+    .prog-list a { display: flex; justify-content: space-between; gap: 10px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 13.5px; color: var(--ink); }
+    .prog-list a:hover { border-color: var(--brand); text-decoration: none; }
+    .pr-split > :first-child { grid-column: span 7; }
+    .pr-split > :last-child { grid-column: span 5; }
+    @media (max-width: 900px) { .pr-split > :nth-child(n) { grid-column: 1 / -1; } }
+  </style>
+</head>
+<body data-auth="student">
+  <a class="skip-link" href="#main">Bỏ qua điều hướng</a>
+  <div id="header-root"></div>
+
+  <main id="main">
+    <section class="container" style="padding-top:34px;padding-bottom:50px">
+      <div class="sec-head">
+        <div>
+          <span class="eyebrow">Sinh viên</span>
+          <h1 style="font-size:clamp(26px,3.6vw,38px);letter-spacing:-.02em">Tiến độ của tôi</h1>
+          <p class="muted" id="greet">Điểm số, lịch sử nộp bài và bài giảng đã hoàn thành.</p>
+        </div>
+        <div class="flex" style="gap:8px">
+          <a class="btn btn-ghost btn-sm" href="matrix-practice.html">Luyện ma trận</a>
+          <a class="btn btn-primary btn-sm" href="exam-taking.html">Làm đề</a>
+        </div>
+      </div>
+
+      <div class="grid cols-4 mb-16" id="kpis">
+        <div class="card card-pad"><div class="skeleton" style="height:60px"></div></div>
+        <div class="card card-pad"><div class="skeleton" style="height:60px"></div></div>
+        <div class="card card-pad"><div class="skeleton" style="height:60px"></div></div>
+        <div class="card card-pad"><div class="skeleton" style="height:60px"></div></div>
+      </div>
+
+      <div class="split pr-split mb-16">
+        <div class="card card-pad">
+          <div class="flex between mb-8"><h3>Điểm theo bài nộp</h3><span class="xs muted" id="chartNote"></span></div>
+          <div class="canvas-box" style="height:230px"><canvas id="chartScores" aria-label="Biểu đồ điểm theo bài nộp" role="img"></canvas></div>
+          <div id="chartEmpty" class="empty" hidden style="padding:20px"><p class="small muted">Chưa có bài nào được chấm. Hãy hoàn thành bài tập để thấy biểu đồ.</p></div>
+        </div>
+        <div class="card card-pad">
+          <div class="flex between mb-8"><h3>Bài giảng</h3><span class="badge badge-brand" id="lessonBadge">—</span></div>
+          <div class="progress mb-16"><div style="width:0%" id="lessonBar"></div></div>
+          <div class="prog-list" id="lessonList"></div>
+        </div>
+      </div>
+
+      <div class="card card-pad">
+        <div class="flex between mb-16" style="gap:10px;flex-wrap:wrap">
+          <h3>Lịch sử nộp bài</h3>
+          <div class="flex hist-filter" style="gap:6px;flex-wrap:wrap" id="histFilter">
+            <button class="chip active" data-st="all">Tất cả</button>
+            <button class="chip" data-st="graded">Đã chấm</button>
+            <button class="chip" data-st="pending">Chờ chấm</button>
+            <button class="chip" data-st="cancelled">Đã huỷ</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="tbl">
+            <thead><tr><th>Bài</th><th>Loại</th><th>Ngày nộp</th><th>Điểm</th><th>Trạng thái</th><th></th></tr></thead>
+            <tbody id="histBody"></tbody>
+          </table>
+        </div>
+        <div id="histEmpty" class="empty" hidden style="padding:26px"><p class="small muted">Không có bài nộp nào trong mục này.</p></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="footer-root"></div>
+  <script src="js/data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/main.js?v=20261126-4"></script>
+  <script src="js/mascots.js"></script>
+  <script src="js/banner.js"></script>
+  <script>
+    (function () {
+      const $ = VS.$;
+      const u = VS.user();
+      if (!u) return;
+      const db = VS.db();
+      const mine = () => db.submissions.filter(s => s.studentId === u.id);
+      const kindLabel = (k) => k === "exam" ? "Đề kiểm tra" : k === "practice" ? "Luyện tập" : "Bài tập";
+      const statusKey = (s) => s.status === "graded" ? "graded" : s.status === "pending" ? "pendingGrade" : s.status === "cancelled" ? "cancelled" : "submitted";
+      const pct = (s) => s.score == null || !s.maxScore ? null : Math.round((s.score / s.maxScore) * 100);
+      const lessons = db.lessons.filter(l => l.status === "published");
+      const doneIds = u.completedLessons || [];
+      const state = { filter: "all", open: null };
+
+      $("#greet").textContent = `Xin chào ${u.name} — ${lessons.filter(l => doneIds.includes(l.id)).length}/${lessons.length} bài giảng đã hoàn thành.`;
+
+      function renderKPIs() {
+        const subs = mine();
+        const graded = subs.filter(s => s.score != null && s.maxScore);
+        const avg = graded.length ? Math.round(graded.reduce((t, s) => t + (s.score / s.maxScore) * 100, 0) / graded.length) : null;
+        const pending = subs.filter(s => s.status !== "graded" && s.status !== "rejected" && s.status !== "cancelled").length;
+        const doneLessons = lessons.filter(l => doneIds.includes(l.id)).length;
+        $("#kpis").innerHTML = `
+          <div class="card card-pad"><div class="tile-ic acc mb-8">${VS.icon("chart", 16)}</div><div class="kpi-val">${avg == null ? "—" : avg + "%"}</div><div class="xs muted">Điểm trung bình (đã chấm)</div></div>
+          <div class="card card-pad"><div class="tile-ic info mb-8">${VS.icon("book", 16)}</div><div class="kpi-val">${doneLessons}/${lessons.length}</div><div class="xs muted">Bài giảng đã hoàn thành</div></div>
+          <div class="card card-pad"><div class="tile-ic warn mb-8">${VS.icon("send", 16)}</div><div class="kpi-val">${subs.length}</div><div class="xs muted">Bài đã nộp</div></div>
+          <div class="card card-pad"><div class="tile-ic mb-8">${VS.icon("clock", 16)}</div><div class="kpi-val">${pending}</div><div class="xs muted">Đang chờ chấm</div></div>`;
+        $("#lessonBadge").textContent = `${doneLessons}/${lessons.length}`;
+        $("#lessonBar").style.width = (lessons.length ? (doneLessons / lessons.length) * 100 : 0) + "%";
+        $("#chartNote").textContent = graded.length ? `${graded.length} bài đã chấm` : "";
+
+        const scores = graded.slice().sort((a, b) => (a.submittedAt > b.submittedAt ? 1 : -1));
+        if (scores.length) {
+          $("#chartEmpty").hidden = true;
+          const cv = $("#chartScores");
+          cv.parentElement.style.display = "";
+          VS.chart.bar(cv, scores.map((s, i) => ({
+            label: (s.kind === "exam" ? "Đề" : "BT") + (i + 1),
+            value: pct(s),
+            display: pct(s) + "%"
+          })), { max: 100 });
+        } else {
+          $("#chartEmpty").hidden = false;
+          $("#chartScores").parentElement.style.display = "none";
+        }
+
+        $("#lessonList").innerHTML = lessons.map(l =>
+          `<a href="lesson-view.html?id=${l.id}" class="${doneIds.includes(l.id) ? "lesson-done" : ""}">
+            <span>${doneIds.includes(l.id) ? "✓ " : ""}${VS.esc(l.title)}</span>
+            <span class="xs muted">${doneIds.includes(l.id) ? "Đã học" : "Chưa học"}</span>
+          </a>`).join("");
+      }
+
+      function renderHistory() {
+        const subs = mine().slice().sort((a, b) => (a.submittedAt < b.submittedAt ? 1 : -1));
+        const list = subs.filter(s => state.filter === "all" ? true : state.filter === "graded" ? s.status === "graded" : state.filter === "cancelled" ? s.status === "cancelled" : s.status !== "graded" && s.status !== "cancelled");
+        $("#histEmpty").hidden = list.length > 0;
+        $("#histBody").innerHTML = list.map(s => {
+          const p = pct(s);
+          const open = state.open === s.id;
+          return `<tr>
+            <td><b>${VS.esc(s.title)}</b>${s.kind === "practice" ? ' <span class="badge">Luyện</span>' : ""}</td>
+            <td class="small muted">${kindLabel(s.kind)}</td>
+            <td class="small muted">${VS.fmtDate(s.submittedAt)}</td>
+            <td>${s.score == null ? '<span class="muted">—</span>' : `<b>${s.score}</b><span class="muted small">/${s.maxScore}</span>`}${p != null ? ` <span class="xs muted">(${p}%)</span>` : ""}</td>
+            <td>${VS.badge(statusKey(s))}</td>
+            <td style="text-align:right"><button class="btn btn-ghost btn-xs" data-detail="${s.id}">${open ? "Ẩn" : "Xem"}</button></td>
+          </tr>
+          ${open ? `<tr class="detail-row"><td colspan="6" class="detail-cell"><div class="inner">
+            ${s.essayText ? `<div class="prompt-box mb-8">${VS.esc(s.essayText)}</div>` : `<p class="xs muted">Bài làm trắc nghiệm: ${Object.keys(s.answers || {}).length} câu đã trả lời.</p>`}
+            <p class="small"><b>Phản hồi của giảng viên:</b> ${s.feedback ? VS.esc(s.feedback) : '<span class="muted">Chưa có phản hồi.</span>'}</p>
+            ${s.suggestedScore != null ? `<span class="badge badge-info">Tự chấm sơ bộ: ${s.suggestedScore}/10</span>` : ""}
+          </div></td></tr>` : ""}`;
+        }).join("");
+      }
+
+      $("#histFilter").addEventListener("click", (e) => {
+        const c = e.target.closest("[data-st]");
+        if (!c) return;
+        state.filter = c.dataset.st;
+        VS.$$("#histFilter .chip").forEach(x => x.classList.toggle("active", x === c));
+        renderHistory();
+      });
+      $("#histBody").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-detail]");
+        if (!b) return;
+        const id = Number(b.dataset.detail);
+        state.open = state.open === id ? null : id;
+        renderHistory();
+      });
+
+      renderKPIs();
+      renderHistory();
+      window.addEventListener("resize", () => { if (!$("#chartEmpty").hidden) return; renderKPIs(); });
+    })();
+  </script>
+</body>
+</html>

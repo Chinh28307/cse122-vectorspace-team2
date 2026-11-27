@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Flashcards khái niệm · VectorSpace</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230e9f8a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css?v=20261126-5">
+  <style>
+    .fl-split > :first-child { grid-column: span 9; }
+    .fl-split > :last-child { grid-column: span 3; }
+    @media (max-width: 900px) { .fl-split > :nth-child(n) { grid-column: 1 / -1; } .fl-side { position: static !important; } }
+    .fl-side { position: sticky; top: 84px; }
+    .deck:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; border-radius: var(--radius); }
+    .face .topic-tag { position: absolute; top: 14px; left: 16px; }
+    .fl-nav { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
+    .fl-mark { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+    .topic-btn { display: flex; justify-content: space-between; width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); cursor: pointer; font-size: 13.5px; color: var(--ink); }
+    .topic-btn:hover { border-color: var(--brand); }
+    .topic-btn.active { border-color: var(--brand); background: var(--brand-soft); }
+    .topic-btn .n { color: var(--muted); font-size: 12px; }
+    .face .def { line-height: 1.65; }
+    @media (max-width: 620px) { .deck { height: 330px; } .face .term { font-size: 21px; } }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Bỏ qua điều hướng</a>
+  <div id="header-root"></div>
+
+  <main id="main">
+    <section class="container" style="padding-top:34px;padding-bottom:50px">
+      <div class="sec-head">
+        <div>
+          <span class="eyebrow">Ôn tập khái niệm</span>
+          <h1 style="font-size:clamp(26px,3.6vw,38px);letter-spacing:-.02em">Flashcards</h1>
+          <p class="muted">Nhìn thuật ngữ, tự nói định nghĩa trước khi lật thẻ. Đánh dấu “Đã nhớ” hoặc “Cần ôn lại” để theo dõi tiến độ.</p>
+        </div>
+        <div class="flex" style="gap:8px;flex-wrap:wrap">
+          <span class="badge badge-ok" id="knownBadge">Đã nhớ 0</span>
+          <span class="badge badge-warn" id="reviewBadge">Cần ôn 0</span>
+        </div>
+      </div>
+
+      <div class="split fl-split">
+        <div class="card card-pad">
+          <div class="flex between mb-8" style="gap:8px;flex-wrap:wrap">
+            <span class="small muted" id="posLabel">Thẻ 1/14</span>
+            <div class="flex" style="gap:8px">
+              <button class="btn btn-ghost btn-xs" id="shuffleBtn">Xáo trộn</button>
+              <button class="btn btn-ghost btn-xs" id="flipBtn">Lật thẻ (Space)</button>
+            </div>
+          </div>
+          <div class="progress mb-16"><div style="width:0%" id="deckBar"></div></div>
+
+          <div class="deck" id="deck" tabindex="0" role="button" aria-label="Lật thẻ ghi nhớ">
+            <div class="flash-inner">
+              <div class="face">
+                <span class="badge topic-tag" id="frontTopic"></span>
+                <div class="xs muted" style="letter-spacing:.12em;text-transform:uppercase">Thuật ngữ</div>
+                <div class="term" id="frontTerm"></div>
+                <div class="face-hint">Bấm để xem định nghĩa</div>
+              </div>
+              <div class="face back">
+                <span class="badge topic-tag" id="backTopic"></span>
+                <div class="xs muted" style="letter-spacing:.12em;text-transform:uppercase">Định nghĩa</div>
+                <div class="def" id="backDef"></div>
+                <div class="face-hint">Bấm để quay lại thuật ngữ</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="fl-nav">
+            <button class="btn btn-ghost btn-sm" id="prevBtn">← Trước</button>
+            <button class="btn btn-soft btn-sm" id="nextBtn">Sau →</button>
+          </div>
+          <div class="fl-mark">
+            <button class="btn btn-primary btn-sm" id="knowBtn">✓ Đã nhớ</button>
+            <button class="btn btn-ghost btn-sm" id="reviewBtn">↻ Cần ôn lại</button>
+          </div>
+          <div class="xs muted mt-16" style="text-align:center">Mẹo: dùng ← → để chuyển thẻ, Space để lật.</div>
+        </div>
+
+        <div class="grid fl-side" style="gap:14px;align-content:start">
+          <div class="card card-pad">
+            <h4 class="mb-8">Chủ đề</h4>
+            <div class="grid" style="gap:6px" id="topicList"></div>
+          </div>
+          <div class="card card-pad">
+            <h4 class="mb-8">Tiến độ ghi nhớ</h4>
+            <div class="progress mb-8"><div style="width:0%" id="memBar"></div></div>
+            <p class="xs muted" id="memText">0/14 thẻ đã nhớ</p>
+            <div class="flex mt-16" style="gap:8px;flex-wrap:wrap">
+              <button class="btn btn-ghost btn-xs" id="onlyReviewBtn">Chỉ ôn thẻ cần ôn</button>
+              <button class="btn btn-ghost btn-xs" id="resetBtn">Đặt lại</button>
+            </div>
+          </div>
+          <div class="card card-pad">
+            <h4 class="mb-8">Ôn sâu hơn</h4>
+            <div class="flex" style="gap:8px;flex-wrap:wrap">
+              <a class="btn btn-ghost btn-sm" href="lesson-view.html?id=2">Bài: Không gian vector</a>
+              <a class="btn btn-ghost btn-sm" href="vector-visual.html">Phòng lab 3D</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="footer-root"></div>
+  <script src="js/data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/main.js?v=20261126-4"></script>
+  <script src="js/mascots.js"></script>
+  <script src="js/banner.js"></script>
+  <script>
+    (function () {
+      const $ = VS.$;
+      const cards = VS.db().flashcards;
+      const u = VS.user();
+      const memKey = "vs_flash_v1_" + (u ? u.id : "guest");
+      let mem = { known: [], review: [] };
+      try { mem = Object.assign(mem, JSON.parse(localStorage.getItem(memKey) || "{}")); } catch (e) { /* ignore */ }
+      const state = { topic: "all", order: cards.map(c => c.id), pos: 0, flipped: false, onlyReview: false };
+
+      const saveMem = () => { try { localStorage.setItem(memKey, JSON.stringify(mem)); } catch (e) { /* quota */ } };
+      const topics = [...new Set(cards.map(c => c.topic))];
+
+      function pool() {
+        let list = cards.filter(c => state.topic === "all" || c.topic === state.topic);
+        if (state.onlyReview) list = list.filter(c => mem.review.includes(c.id) && !mem.known.includes(c.id));
+        return list;
+      }
+
+      function rebuild() {
+        const ids = pool().map(c => c.id);
+        state.order = ids;
+        state.pos = 0;
+        state.flipped = false;
+        render();
+      }
+
+      function renderTopics() {
+        $("#topicList").innerHTML = [
+          `<button class="topic-btn ${state.topic === "all" ? "active" : ""}" data-topic="all"><span>Tất cả</span><span class="n">${cards.length}</span></button>`,
+          ...topics.map(t => `<button class="topic-btn ${state.topic === t ? "active" : ""}" data-topic="${VS.esc(t)}"><span>${VS.esc(t)}</span><span class="n">${cards.filter(c => c.topic === t).length}</span></button>`)
+        ].join("");
+      }
+
+      function render() {
+        renderTopics();
+        const known = cards.filter(c => mem.known.includes(c.id)).length;
+        $("#knownBadge").textContent = "Đã nhớ " + known;
+        $("#reviewBadge").textContent = "Cần ôn " + cards.filter(c => mem.review.includes(c.id) && !mem.known.includes(c.id)).length;
+        $("#memBar").style.width = (known / cards.length) * 100 + "%";
+        $("#memText").textContent = `${known}/${cards.length} thẻ đã nhớ · ${cards.length - known} thẻ cần củng cố`;
+
+        const list = state.order.map(id => cards.find(c => c.id === id));
+        const deck = $("#deck");
+        deck.classList.toggle("flipped", state.flipped);
+        if (!list.length) {
+          $("#posLabel").textContent = "Không có thẻ phù hợp";
+          $("#frontTopic").textContent = "";
+          $("#frontTerm").textContent = "—";
+          $("#backTopic").textContent = "";
+          $("#backDef").textContent = "Hãy chọn chủ đề khác hoặc tắt “Chỉ ôn thẻ cần ôn”.";
+          $("#deckBar").style.width = "0%";
+          return;
+        }
+        const c = list[state.pos];
+        const isKnown = mem.known.includes(c.id), isReview = mem.review.includes(c.id);
+        $("#posLabel").textContent = `Thẻ ${state.pos + 1}/${list.length} · ${isKnown ? "đã nhớ" : isReview ? "cần ôn" : "chưa đánh dấu"}`;
+        $("#deckBar").style.width = ((state.pos + 1) / list.length) * 100 + "%";
+        $("#frontTopic").textContent = c.topic;
+        $("#backTopic").textContent = c.topic;
+        $("#frontTerm").textContent = c.term;
+        $("#backDef").textContent = c.def;
+        $("#knowBtn").classList.toggle("btn-primary", !isKnown);
+        $("#knowBtn").textContent = isKnown ? "✓ Đã nhớ (bỏ đánh dấu)" : "✓ Đã nhớ";
+        $("#reviewBtn").textContent = isReview ? "↻ Đang trong danh sách cần ôn" : "↻ Cần ôn lại";
+      }
+
+      function go(delta) {
+        const n = state.order.length;
+        if (!n) return;
+        state.pos = (state.pos + delta + n) % n;
+        state.flipped = false;
+        render();
+      }
+      function flip() {
+        if (!state.order.length) return;
+        state.flipped = !state.flipped;
+        $("#deck").classList.toggle("flipped", state.flipped);
+      }
+      function mark(kind) {
+        if (!state.order.length) return;
+        const id = state.order[state.pos];
+        const add = !mem[kind].includes(id);
+        if (add) {
+          mem[kind].push(id);
+          if (kind === "known") mem.review = mem.review.filter(x => x !== id);
+          if (kind === "review") mem.known = mem.known.filter(x => x !== id);
+        } else {
+          mem[kind] = mem[kind].filter(x => x !== id);
+        }
+        saveMem();
+        VS.toast(add ? (kind === "known" ? "Đã đánh dấu nhớ thẻ." : "Đã thêm vào danh sách cần ôn.") : "Đã bỏ đánh dấu.");
+        if (add) go(1); else render();
+      }
+
+      $("#deck").addEventListener("click", flip);
+      $("#deck").addEventListener("keydown", (e) => {
+        if (e.key === " " || e.key === "Enter") { e.preventDefault(); flip(); }
+      });
+      $("#flipBtn").onclick = flip;
+      $("#prevBtn").onclick = () => go(-1);
+      $("#nextBtn").onclick = () => go(1);
+      $("#knowBtn").onclick = () => mark("known");
+      $("#reviewBtn").onclick = () => mark("review");
+      $("#shuffleBtn").onclick = () => {
+        const ids = state.order.slice();
+        for (let i = ids.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [ids[i], ids[j]] = [ids[j], ids[i]];
+        }
+        state.order = ids; state.pos = 0; state.flipped = false;
+        render(); VS.toast("Đã xáo trộn thứ tự thẻ.");
+      };
+      $("#topicList").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-topic]");
+        if (!b) return;
+        state.topic = b.dataset.topic;
+        rebuild();
+      });
+      $("#onlyReviewBtn").onclick = () => {
+        state.onlyReview = !state.onlyReview;
+        $("#onlyReviewBtn").classList.toggle("btn-primary", state.onlyReview);
+        rebuild();
+        if (!state.order.length) VS.toast("Chưa có thẻ nào cần ôn trong chủ đề này.", "warn");
+      };
+      $("#resetBtn").onclick = () => {
+        if (!confirm("Đặt lại toàn bộ tiến độ ghi nhớ?")) return;
+        mem = { known: [], review: [] };
+        saveMem(); render(); VS.toast("Đã đặt lại tiến độ.");
+      };
+      document.addEventListener("keydown", (e) => {
+        if (e.target.matches("input, textarea") || e.target.closest(".deck")) return;
+        if (e.key === "ArrowLeft") { e.preventDefault(); go(-1); }
+        if (e.key === "ArrowRight") { e.preventDefault(); go(1); }
+        if (e.key === " ") { e.preventDefault(); flip(); }
+      });
+
+      rebuild();
+    })();
+  </script>
+</body>
+</html>

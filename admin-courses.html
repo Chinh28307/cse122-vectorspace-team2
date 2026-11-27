@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quản lý khóa học · VectorSpace</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230e9f8a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css?v=20261126-5">
+  <style>
+    .course-card { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+    .course-head { padding: 18px 20px; display: flex; gap: 14px; justify-content: space-between; flex-wrap: wrap; align-items: flex-start; }
+    .course-code { display: inline-flex; align-items: center; font-family: var(--mono); font-weight: 700; font-size: 12px; padding: 4px 10px; border-radius: 8px; background: var(--ink); color: var(--surface); }
+    .chapters { border-top: 1px solid var(--line); }
+    .chapter-row { display: flex; gap: 10px; align-items: center; padding: 11px 20px; border-bottom: 1px dashed var(--line); background: var(--bg); }
+    .chapter-row:last-child { border-bottom: 0; }
+    .chapter-row .ord { width: 24px; height: 24px; border-radius: 7px; background: var(--surface); border: 1px solid var(--line); display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--muted); flex: 0 0 auto; }
+    .chapter-row .t { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 600; }
+    .chapter-row .n { font-size: 12px; color: var(--muted); }
+    .chapter-row .acts { display: flex; gap: 3px; }
+    .course-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  </style>
+</head>
+<body data-auth="admin">
+  <a class="skip-link" href="#main">Bỏ qua điều hướng</a>
+  <div id="header-root"></div>
+
+  <main id="main">
+    <section class="container" style="padding-top:34px;padding-bottom:50px">
+      <div class="sec-head">
+        <div>
+          <span class="eyebrow">Quản trị viên</span>
+          <h1 style="font-size:clamp(26px,3.6vw,38px);letter-spacing:-.02em">Khóa học &amp; chương</h1>
+          <p class="muted">Tạo khóa học, sắp xếp chương và theo dõi số bài giảng trong từng chương.</p>
+        </div>
+        <button class="btn btn-primary btn-sm" id="addCourse">+ Tạo khóa học</button>
+      </div>
+
+      <div class="grid cols-4 mb-16" id="ccKpis"></div>
+      <div class="grid" style="gap:16px" id="courseList"></div>
+    </section>
+  </main>
+
+  <dialog class="dlg" id="courseDlg" aria-labelledby="cdTitle">
+    <form id="cdForm" novalidate>
+      <div class="dlg-head"><h3 id="cdTitle">Tạo khóa học</h3><button type="button" class="icon-btn" id="cdX" aria-label="Đóng">✕</button></div>
+      <div class="dlg-body">
+        <div class="field-row">
+          <div class="field"><label for="cdCode">Mã khóa</label><input type="text" id="cdCode" placeholder="CSE122"><div class="err"></div></div>
+          <div class="field"><label for="cdSem">Học kỳ</label><input type="text" id="cdSem" placeholder="HKI 2025-2026"><div class="err"></div></div>
+        </div>
+        <div class="field"><label for="cdTitle2">Tên khóa học</label><input type="text" id="cdTitle2" placeholder="Đại số tuyến tính"><div class="err"></div></div>
+        <div class="field-row">
+          <div class="field"><label for="cdCredits">Số tín chỉ</label><input type="number" id="cdCredits" min="1" max="10" value="3"><div class="err"></div></div>
+          <div class="field"><label for="cdStatus">Trạng thái</label><select id="cdStatus"><option value="active">Hoạt động</option><option value="draft">Bản nháp</option><option value="archived">Lưu trữ</option></select></div>
+          <div class="field"><label for="cdLecturer">Giảng viên</label><select id="cdLecturer"></select></div>
+        </div>
+        <div class="field"><label for="cdSummary">Tóm tắt</label><textarea id="cdSummary" rows="2"></textarea></div>
+        <div class="field" style="max-width:200px"><label for="cdStudents">Số sinh viên</label><input type="number" id="cdStudents" min="0" value="0"></div>
+      </div>
+      <div class="dlg-foot"><button type="button" class="btn btn-ghost btn-sm" id="cdCancel">Huỷ</button><button type="submit" class="btn btn-primary btn-sm">Lưu</button></div>
+    </form>
+  </dialog>
+
+  <dialog class="dlg" id="chapterDlg" aria-labelledby="chTitle">
+    <form id="chForm" novalidate>
+      <div class="dlg-head"><h3 id="chTitle">Thêm chương</h3><button type="button" class="icon-btn" id="chX" aria-label="Đóng">✕</button></div>
+      <div class="dlg-body">
+        <div class="field"><label for="chName">Tên chương</label><input type="text" id="chName" placeholder="Ví dụ: Không gian Euclid"><div class="err"></div></div>
+        <p class="xs muted" id="chCourseNote"></p>
+      </div>
+      <div class="dlg-foot"><button type="button" class="btn btn-ghost btn-sm" id="chCancel">Huỷ</button><button type="submit" class="btn btn-primary btn-sm">Lưu chương</button></div>
+    </form>
+  </dialog>
+
+  <div id="footer-root"></div>
+  <script src="js/data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/main.js?v=20261126-4"></script>
+  <script src="js/mascots.js"></script>
+  <script src="js/banner.js"></script>
+  <script>
+    (function () {
+      const $ = VS.$;
+      const db = VS.db();
+      const teachers = db.users.filter(u => u.role === "teacher");
+      let editingCourse = null, chapterCtx = null;
+
+      const chaptersOf = (id) => db.chapters.filter(c => c.courseId === id).sort((a, b) => a.order - b.order);
+      const lessonsOfCourse = (id) => db.lessons.filter(l => l.courseId === id);
+      const lessonsOfChapter = (id) => db.lessons.filter(l => l.chapterId === id);
+
+      function renderKPIs() {
+        const active = db.courses.filter(c => c.status === "active").length;
+        const publishedLessons = db.lessons.filter(l => l.status === "published").length;
+        $("#ccKpis").innerHTML = `
+          <div class="card card-pad"><div class="tile-ic info mb-8">${VS.icon("layers", 16)}</div><div class="kpi-val" style="font-size:24px;font-weight:800">${db.courses.length}</div><div class="xs muted">Khóa học</div></div>
+          <div class="card card-pad"><div class="tile-ic acc mb-8">${VS.icon("check", 16)}</div><div class="kpi-val" style="font-size:24px;font-weight:800">${active}</div><div class="xs muted">Đang hoạt động</div></div>
+          <div class="card card-pad"><div class="tile-ic warn mb-8">${VS.icon("grid", 16)}</div><div class="kpi-val" style="font-size:24px;font-weight:800">${db.chapters.length}</div><div class="xs muted">Chương</div></div>
+          <div class="card card-pad"><div class="tile-ic mb-8">${VS.icon("book", 16)}</div><div class="kpi-val" style="font-size:24px;font-weight:800">${publishedLessons}</div><div class="xs muted">Bài giảng đã xuất bản</div></div>`;
+      }
+
+      function renderCourses() {
+        $("#courseList").innerHTML = db.courses.map(c => {
+          const chs = chaptersOf(c.id);
+          const lCount = lessonsOfCourse(c.id).length;
+          const teacher = db.users.find(u => u.id === c.lecturerId);
+          return `<div class="course-card">
+            <div class="course-head">
+              <div style="min-width:0">
+                <div class="flex" style="gap:8px;align-items:center;flex-wrap:wrap">
+                  <span class="course-code">${VS.esc(c.code)}</span>
+                  ${VS.badge(c.status)}
+                  <span class="xs muted">${VS.esc(c.semester)} · ${c.credits} tín chỉ</span>
+                </div>
+                <h3 style="margin-top:8px">${VS.esc(c.title)}</h3>
+                <p class="small muted" style="margin-top:2px">${VS.esc(c.summary || "")}</p>
+                <div class="flex mt-8" style="gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)">
+                  <span>${VS.icon("grid", 13)} ${chs.length} chương</span>
+                  <span>${VS.icon("book", 13)} ${lCount} bài giảng</span>
+                  <span>${VS.icon("users", 13)} ${c.students || 0} sinh viên</span>
+                  <span>${VS.icon("user", 13)} ${VS.esc(teacher ? teacher.name : "Chưa phân công")}</span>
+                </div>
+              </div>
+              <div class="course-actions">
+                <button class="btn btn-ghost btn-xs" data-addch="${c.id}">+ Chương</button>
+                <button class="btn btn-ghost btn-xs" data-archive="${c.id}">${c.status === "archived" ? "Kích hoạt" : "Lưu trữ"}</button>
+                <button class="btn btn-ghost btn-xs" data-editc="${c.id}">Sửa</button>
+                <button class="btn btn-ghost btn-xs" data-delc="${c.id}" style="color:var(--danger)">Xoá</button>
+              </div>
+            </div>
+            <div class="chapters">
+              ${chs.length ? chs.map((ch, i) => `<div class="chapter-row">
+                <span class="ord">${ch.order}</span>
+                <div class="t">${VS.esc(ch.title)}<div class="n">${lessonsOfChapter(ch.id).length} bài giảng</div></div>
+                <div class="acts">
+                  <button class="btn btn-ghost btn-xs" data-up="${ch.id}" ${i === 0 ? "disabled" : ""} aria-label="Đưa lên">↑</button>
+                  <button class="btn btn-ghost btn-xs" data-down="${ch.id}" ${i === chs.length - 1 ? "disabled" : ""} aria-label="Đưa xuống">↓</button>
+                  <button class="btn btn-ghost btn-xs" data-editch="${ch.id}">Đổi tên</button>
+                  <button class="btn btn-ghost btn-xs" data-delch="${ch.id}" style="color:var(--danger)">Xoá</button>
+                </div>
+              </div>`).join("")
+              : `<div class="chapter-row"><span class="xs muted">Khóa học chưa có chương. Bấm “+ Chương” để bắt đầu.</span></div>`}
+            </div>
+          </div>`;
+        }).join("") || `<div class="empty"><p>Chưa có khóa học nào.</p></div>`;
+
+        VS.$$("#courseList [data-addch]").forEach(b => b.onclick = () => openChapter(Number(b.dataset.addch), null));
+        VS.$$("#courseList [data-editch]").forEach(b => b.onclick = () => {
+          const ch = db.chapters.find(x => x.id === Number(b.dataset.editch));
+          openChapter(ch.courseId, ch);
+        });
+        VS.$$("#courseList [data-up]").forEach(b => b.onclick = () => moveChapter(Number(b.dataset.up), -1));
+        VS.$$("#courseList [data-down]").forEach(b => b.onclick = () => moveChapter(Number(b.dataset.down), 1));
+        VS.$$("#courseList [data-delch]").forEach(b => b.onclick = () => {
+          const ch = db.chapters.find(x => x.id === Number(b.dataset.delch));
+          const n = lessonsOfChapter(ch.id).length;
+          if (!confirm(`Xoá chương “${ch.title}”?${n ? ` ${n} bài giảng sẽ không còn thuộc chương nào.` : ""}`)) return;
+          db.chapters = db.chapters.filter(x => x.id !== ch.id);
+          db.lessons.forEach(l => { if (l.chapterId === ch.id) l.chapterId = null; });
+          VS.save(); renderKPIs(); renderCourses(); VS.toast("Đã xoá chương.");
+        });
+        VS.$$("#courseList [data-editc]").forEach(b => b.onclick = () => openCourse(Number(b.dataset.editc)));
+        VS.$$("#courseList [data-archive]").forEach(b => b.onclick = () => {
+          const c = db.courses.find(x => x.id === Number(b.dataset.archive));
+          c.status = c.status === "archived" ? "active" : "archived";
+          VS.save(); renderKPIs(); renderCourses(); VS.toast(c.status === "archived" ? "Đã lưu trữ khóa học." : "Đã kích hoạt khóa học.");
+        });
+        VS.$$("#courseList [data-delc]").forEach(b => b.onclick = () => {
+          const c = db.courses.find(x => x.id === Number(b.dataset.delc));
+          const chs = chaptersOf(c.id), ls = lessonsOfCourse(c.id);
+          if (!confirm(`Xoá khóa “${c.title}” kèm ${chs.length} chương và ${ls.length} bài giảng? Không thể hoàn tác.`)) return;
+          db.courses = db.courses.filter(x => x.id !== c.id);
+          db.chapters = db.chapters.filter(x => x.courseId !== c.id);
+          db.lessons = db.lessons.filter(x => x.courseId !== c.id);
+          VS.save(); renderKPIs(); renderCourses(); VS.toast("Đã xoá khóa học.");
+        });
+      }
+
+      function moveChapter(id, dir) {
+        const ch = db.chapters.find(x => x.id === id);
+        const list = chaptersOf(ch.courseId);
+        const idx = list.findIndex(x => x.id === id);
+        const other = list[idx + dir];
+        if (!other) return;
+        const tmp = ch.order; ch.order = other.order; other.order = tmp;
+        VS.save(); renderCourses();
+      }
+
+      function openCourse(id) {
+        const c = id ? db.courses.find(x => x.id === id) : null;
+        editingCourse = c;
+        $("#cdTitle").textContent = c ? "Sửa khóa học" : "Tạo khóa học";
+        $("#cdCode").value = c ? c.code : "";
+        $("#cdSem").value = c ? c.semester : "HKI 2025–2026";
+        $("#cdTitle2").value = c ? c.title : "";
+        $("#cdCredits").value = c ? c.credits : 3;
+        $("#cdStatus").value = c ? c.status : "active";
+        $("#cdSummary").value = c ? c.summary || "" : "";
+        $("#cdStudents").value = c ? c.students || 0 : 0;
+        $("#cdLecturer").innerHTML = teachers.map(t => `<option value="${t.id}" ${c && c.lecturerId === t.id ? "selected" : ""}>${VS.esc(t.name)}</option>`).join("");
+        $("#cdForm").querySelectorAll(".field").forEach(f => f.classList.remove("invalid"));
+        $("#courseDlg").showModal();
+      }
+
+      $("#cdX").onclick = $("#cdCancel").onclick = () => $("#courseDlg").close();
+      $("#addCourse").onclick = () => openCourse(null);
+      $("#cdForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const code = $("#cdCode"), sem = $("#cdSem"), title = $("#cdTitle2"), cr = $("#cdCredits");
+        let ok = true;
+        const err = (el, msg) => { const f = el.closest(".field"); f.classList.toggle("invalid", !!msg); const x = f.querySelector(".err"); if (x) x.textContent = msg || ""; };
+        const cd = code.value.trim().toUpperCase();
+        err(code, cd.length < 3 ? "Mã khóa cần ít nhất 3 ký tự." : db.courses.some(x => x.code.toUpperCase() === cd && (!editingCourse || x.id !== editingCourse.id)) ? "Mã khóa đã tồn tại." : ""); if (code.closest(".field").classList.contains("invalid")) ok = false;
+        err(sem, sem.value.trim().length < 3 ? "Nhập học kỳ." : ""); if (sem.value.trim().length < 3) ok = false;
+        err(title, title.value.trim().length < 4 ? "Tên khóa cần ít nhất 4 ký tự." : ""); if (title.value.trim().length < 4) ok = false;
+        const credits = Number(cr.value);
+        err(cr, !(credits >= 1 && credits <= 10) ? "Tín chỉ từ 1 đến 10." : ""); if (!(credits >= 1 && credits <= 10)) ok = false;
+        if (!ok) return;
+        const payload = {
+          code: cd, semester: sem.value.trim(), title: title.value.trim(), credits,
+          status: $("#cdStatus").value, summary: $("#cdSummary").value.trim(),
+          students: Number($("#cdStudents").value) || 0, lecturerId: Number($("#cdLecturer").value)
+        };
+        if (editingCourse) Object.assign(editingCourse, payload);
+        else {
+          const accents = ["brand", "accent", "warn"];
+          db.courses.push(Object.assign({ id: VS.uid("courses"), accent: accents[db.courses.length % 3] }, payload));
+        }
+        VS.save(); $("#courseDlg").close(); renderKPIs(); renderCourses();
+        VS.toast(editingCourse ? "Đã cập nhật khóa học." : "Đã tạo khóa học.");
+      });
+
+      function openChapter(courseId, ch) {
+        chapterCtx = { courseId, ch };
+        const c = db.courses.find(x => x.id === courseId);
+        $("#chTitle").textContent = ch ? "Đổi tên chương" : "Thêm chương";
+        $("#chName").value = ch ? ch.title : "";
+        $("#chCourseNote").textContent = "Khóa học: " + c.title;
+        $("#chForm").querySelectorAll(".field").forEach(f => f.classList.remove("invalid"));
+        $("#chapterDlg").showModal();
+        setTimeout(() => $("#chName").focus(), 50);
+      }
+      $("#chX").onclick = $("#chCancel").onclick = () => $("#chapterDlg").close();
+      $("#chForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const name = $("#chName");
+        const f = name.closest(".field");
+        f.classList.toggle("invalid", name.value.trim().length < 3);
+        f.querySelector(".err").textContent = name.value.trim().length < 3 ? "Tên chương cần ít nhất 3 ký tự." : "";
+        if (name.value.trim().length < 3) return;
+        if (chapterCtx.ch) chapterCtx.ch.title = name.value.trim();
+        else {
+          const order = Math.max(0, ...chaptersOf(chapterCtx.courseId).map(x => x.order)) + 1;
+          db.chapters.push({ id: VS.uid("chapters"), courseId: chapterCtx.courseId, title: name.value.trim(), order });
+        }
+        VS.save(); $("#chapterDlg").close(); renderKPIs(); renderCourses();
+        VS.toast(chapterCtx.ch ? "Đã đổi tên chương." : "Đã thêm chương.");
+      });
+
+      renderKPIs();
+      renderCourses();
+    })();
+  </script>
+</body>
+</html>

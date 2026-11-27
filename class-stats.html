@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Thống kê lớp học · VectorSpace</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230e9f8a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css?v=20261126-5">
+  <style>
+    .cs-charts { display: grid; grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr)); gap: 16px; }
+    .cs-charts > * { grid-column: span 6; }
+    @media (max-width: 860px) { .cs-charts > :nth-child(n) { grid-column: 1 / -1; } }
+    .cs-chart-box { height: 230px; }
+    .diff-row { padding: 10px 0; border-bottom: 1px dashed var(--line); }
+    .diff-row:last-child { border-bottom: 0; }
+    .diff-row .q { font-size: 13px; line-height: 1.5; }
+    .rate-pill { font-family: var(--mono); font-weight: 600; font-size: 12.5px; }
+    .prog-xs { height: 6px; }
+    .student-weak { color: var(--danger); }
+    .cs-split > :first-child { grid-column: span 7; }
+    .cs-split > :last-child { grid-column: span 5; }
+    @media (max-width: 900px) { .cs-split > :nth-child(n) { grid-column: 1 / -1; } }
+  </style>
+</head>
+<body data-auth="teacher,admin">
+  <a class="skip-link" href="#main">Bỏ qua điều hướng</a>
+  <div id="header-root"></div>
+
+  <main id="main">
+    <section class="container" style="padding-top:34px;padding-bottom:50px">
+      <div class="sec-head">
+        <div>
+          <span class="eyebrow">Giảng viên</span>
+          <h1 style="font-size:clamp(26px,3.6vw,38px);letter-spacing:-.02em">Thống kê lớp học</h1>
+          <p class="muted">Phổ điểm, tiến độ từng sinh viên và những câu hỏi sinh viên làm sai nhiều nhất.</p>
+        </div>
+        <div class="flex" style="gap:8px;flex-wrap:wrap">
+          <a class="btn btn-ghost btn-sm" href="grading.html">Đi chấm bài</a>
+          <button class="btn btn-primary btn-sm" id="exportCsv">Xuất CSV</button>
+        </div>
+      </div>
+
+      <div class="grid cols-4 mb-16" id="csKpis"></div>
+
+      <div class="cs-charts mb-16">
+        <div class="card card-pad">
+          <div class="flex between mb-8"><h3>Phổ điểm (%)</h3><span class="xs muted" id="distNote"></span></div>
+          <div class="canvas-box cs-chart-box" id="distBox"><canvas id="distChart" role="img" aria-label="Biểu đồ phổ điểm"></canvas></div>
+          <div id="distEmpty" class="empty" hidden style="padding:18px"><p class="small muted">Chưa có bài nào được chấm.</p></div>
+        </div>
+        <div class="card card-pad">
+          <div class="flex between mb-8"><h3>Điểm trung bình theo bài</h3><span class="xs muted" id="byNote"></span></div>
+          <div class="canvas-box cs-chart-box" id="byBox"><canvas id="byChart" role="img" aria-label="Biểu đồ điểm trung bình theo bài tập"></canvas></div>
+          <div id="byEmpty" class="empty" hidden style="padding:18px"><p class="small muted">Chưa đủ dữ liệu điểm theo bài.</p></div>
+        </div>
+      </div>
+
+      <div class="split cs-split">
+        <div class="card card-pad">
+          <div class="flex between mb-16" style="gap:10px;flex-wrap:wrap">
+            <h3>Tiến độ sinh viên</h3>
+            <div class="flex" style="gap:8px;flex-wrap:wrap;align-items:center">
+              <input type="search" id="csSearch" placeholder="Tìm tên…" style="width:170px" aria-label="Tìm sinh viên">
+              <button class="chip" id="weakToggle">Chỉ SV cần hỗ trợ</button>
+            </div>
+          </div>
+          <div class="table-wrap" style="max-height:460px;overflow:auto">
+            <table class="tbl">
+              <thead><tr><th>Sinh viên</th><th>Nộp</th><th>Đã chấm</th><th>Điểm TB</th><th>Chờ chấm</th><th>Đánh giá</th></tr></thead>
+              <tbody id="csRows"></tbody>
+            </table>
+          </div>
+          <div id="csEmpty" class="empty" hidden style="padding:22px"><p class="small muted">Không có sinh viên phù hợp.</p></div>
+        </div>
+
+        <div class="card card-pad">
+          <div class="flex between mb-8"><h3>Câu hỏi khó nhất</h3><span class="badge badge-danger" id="hardBadge">—</span></div>
+          <p class="xs muted">Tỉ lệ trả lời đúng tính trên các bài đã chấm có dữ liệu trắc nghiệm.</p>
+          <div id="hardList" class="mt-8"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="footer-root"></div>
+  <script src="js/data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/main.js?v=20261126-4"></script>
+  <script src="js/mascots.js"></script>
+  <script src="js/banner.js"></script>
+  <script>
+    (function () {
+      const $ = VS.$;
+      const db = VS.db();
+      const graded = () => db.submissions.filter(s => s.status === "graded" && s.score != null && s.maxScore);
+      const pctOf = (s) => (s.score / s.maxScore) * 100;
+      const state = { q: "", weak: false };
+      const students = db.users.filter(u => u.role === "student");
+
+      function studentStats(u) {
+        const subs = db.submissions.filter(s => s.studentId === u.id);
+        const g = subs.filter(s => s.status === "graded" && s.score != null && s.maxScore);
+        const avg = g.length ? Math.round(g.reduce((t, s) => t + pctOf(s), 0) / g.length) : null;
+        const pending = subs.filter(s => s.status !== "graded").length;
+        return { u, subs, graded: g, avg, pending };
+      }
+
+      function renderKPIs() {
+        const g = graded();
+        const avg = g.length ? Math.round(g.reduce((t, s) => t + pctOf(s), 0) / g.length) : null;
+        const rows = students.map(studentStats);
+        const weak = rows.filter(r => r.avg != null && r.avg < 60).length;
+        const pending = db.submissions.filter(s => s.status !== "graded" && s.status !== "cancelled").length;
+        $("#csKpis").innerHTML = `
+          <div class="card card-pad"><div class="tile-ic info mb-8">${VS.icon("users", 16)}</div><div class="kpi-val" style="font-size:24px;font-weight:800">${students.length}</div><div class="xs muted">Sinh viên</div></div>
+          <div class="card card-pad"><div class="tile-ic acc mb-8">${VS.icon("chart", 16)}</div><div class="kpi-val" style="font-size:24px;font-weight:800">${avg == null ? "—" : avg + "%"}</div><div class="xs muted">Điểm trung bình lớp</div></div>
+          <div class="card card-pad"><div class="tile-ic warn mb-8">${VS.icon("clock", 16)}</div><div class="kpi-val" style="font-size:24px;font-weight:800">${pending}</div><div class="xs muted">Bài chờ chấm</div></div>
+          <div class="card card-pad"><div class="tile-ic mb-8">${VS.icon("alert", 16)}</div><div class="kpi-val" style="font-size:24px;font-weight:800;color:var(--danger)">${weak}</div><div class="xs muted">SV cần hỗ trợ (&lt;60%)</div></div>`;
+        return { g, avg, rows, weak };
+      }
+
+      function drawCharts() {
+        const g = graded();
+        const buckets = [0, 0, 0, 0];
+        g.forEach(s => {
+          const p = pctOf(s);
+          if (p < 50) buckets[0]++;
+          else if (p < 65) buckets[1]++;
+          else if (p < 80) buckets[2]++;
+          else buckets[3]++;
+        });
+        if (g.length) {
+          $("#distEmpty").hidden = true; $("#distBox").style.display = "";
+          $("#distNote").textContent = g.length + " bài đã chấm";
+          VS.chart.bar($("#distChart"), [
+            { label: "0–50", value: buckets[0] },
+            { label: "50–65", value: buckets[1] },
+            { label: "65–80", value: buckets[2] },
+            { label: "80–100", value: buckets[3] }
+          ], { max: Math.max(...buckets, 2), values: true });
+        } else {
+          $("#distEmpty").hidden = false; $("#distBox").style.display = "none";
+        }
+
+        const byAssignment = [];
+        db.assignments.forEach((a, i) => {
+          const subs = g.filter(s => s.kind === "assignment" && s.refId === a.id);
+          if (!subs.length) return;
+          byAssignment.push({ label: "BT" + (i + 1), value: Math.round(subs.reduce((t, s) => t + pctOf(s), 0) / subs.length) });
+        });
+        const exams = [];
+        db.exams.forEach((e, i) => {
+          const subs = g.filter(s => s.kind === "exam" && s.refId === e.id);
+          if (!subs.length) return;
+          exams.push({ label: "Đề" + (i + 1), value: Math.round(subs.reduce((t, s) => t + pctOf(s), 0) / subs.length) });
+        });
+        const data = byAssignment.concat(exams);
+        if (data.length) {
+          $("#byEmpty").hidden = true; $("#byBox").style.display = "";
+          $("#byNote").textContent = data.length + " đầu điểm";
+          data.forEach(d => (d.display = d.value + "%"));
+          VS.chart.bar($("#byChart"), data, { max: 100 });
+        } else {
+          $("#byEmpty").hidden = false; $("#byBox").style.display = "none";
+        }
+      }
+
+      function renderTable(weakCount) {
+        const needle = state.q.toLowerCase().trim();
+        let rows = students.map(studentStats);
+        if (needle) rows = rows.filter(r => r.u.name.toLowerCase().includes(needle));
+        if (state.weak) rows = rows.filter(r => r.avg != null && r.avg < 60);
+        rows.sort((a, b) => (a.avg == null ? 999 : a.avg) - (b.avg == null ? 999 : b.avg));
+        $("#csEmpty").hidden = rows.length > 0;
+        $("#csRows").innerHTML = rows.map(r => {
+          const level = r.avg == null ? '<span class="badge">Chưa có điểm</span>' : r.avg >= 75 ? '<span class="badge badge-ok">Tốt</span>' : r.avg >= 60 ? '<span class="badge badge-warn">Trung bình</span>' : '<span class="badge badge-danger">Cần hỗ trợ</span>';
+          const color = r.avg == null ? "" : r.avg >= 75 ? "var(--ok)" : r.avg >= 60 ? "var(--warn)" : "var(--danger)";
+          return `<tr>
+            <td><div class="flex" style="gap:8px;align-items:center"><span class="avatar" aria-hidden="true">${VS.initials(r.u.name)}</span><div><b class="small">${VS.esc(r.u.name)}</b><div class="xs muted">${r.u.id === 1 ? "demo" : ""}</div></div></div></td>
+            <td>${r.subs.length}</td>
+            <td>${r.graded.length}</td>
+            <td>${r.avg == null ? '<span class="muted">—</span>' : `<b style="color:${color}">${r.avg}%</b>`}</td>
+            <td>${r.pending}</td>
+            <td>${level}</td>
+          </tr>`;
+        }).join("");
+        $("#weakToggle").classList.toggle("active", state.weak);
+        void weakCount;
+      }
+
+      function renderHard() {
+        const stats = {};
+        graded().forEach(s => {
+          Object.entries(s.answers || {}).forEach(([qid, chosen]) => {
+            const q = db.questions.find(x => x.id === Number(qid));
+            if (!q || q.type !== "mcq") return;
+            stats[q.id] = stats[q.id] || { total: 0, correct: 0 };
+            stats[q.id].total++;
+            if (Number(chosen) === q.answer) stats[q.id].correct++;
+          });
+        });
+        const arr = Object.entries(stats).map(([id, v]) => ({ q: db.questions.find(x => x.id === Number(id)), rate: Math.round((v.correct / v.total) * 100), total: v.total }))
+          .filter(x => x.q && x.total >= 2)
+          .sort((a, b) => a.rate - b.rate).slice(0, 5);
+        $("#hardBadge").textContent = arr.length ? "sai nhiều nhất" : "chưa đủ dữ liệu";
+        $("#hardList").innerHTML = arr.length ? arr.map(x => `
+          <div class="diff-row">
+            <div class="flex between" style="gap:8px"><div class="q">${VS.esc(x.q.content)}</div><span class="rate-pill" style="color:${x.rate < 50 ? "var(--danger)" : x.rate < 75 ? "var(--warn)" : "var(--ok)"}">${x.rate}%</span></div>
+            <div class="progress prog-xs mt-8"><div style="width:${x.rate}%;background:${x.rate < 50 ? "var(--danger)" : x.rate < 75 ? "var(--warn)" : "var(--ok)"}"></div></div>
+            <div class="xs muted mt-8">${x.total} lượt trả lời · ${VS.esc(x.q.topic)}</div>
+          </div>`).join("")
+          : `<p class="small muted">Cần ít nhất 2 lượt trả lời mỗi câu để phân tích độ khó.</p>`;
+      }
+
+      function exportCSV() {
+        const rows = students.map(studentStats).sort((a, b) => (a.avg == null ? 999 : a.avg) - (b.avg == null ? 999 : b.avg));
+        const lines = [["Sinh viên", "Email", "Tổng bài nộp", "Đã chấm", "Điểm trung bình (%)", "Chờ chấm"]];
+        rows.forEach(r => lines.push([r.u.name, r.u.email, r.subs.length, r.graded.length, r.avg == null ? "" : r.avg, r.pending]));
+        const csv = "\uFEFF" + lines.map(l => l.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\r\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "vectorspace-diem-lop.csv";
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        VS.toast("Đã xuất CSV điểm lớp.");
+      }
+
+      $("#csSearch").addEventListener("input", (e) => { state.q = e.target.value; renderTable(); });
+      $("#weakToggle").onclick = () => { state.weak = !state.weak; renderTable(); };
+      $("#exportCsv").onclick = exportCSV;
+
+      const info = renderKPIs();
+      drawCharts();
+      renderTable(info.weak);
+      renderHard();
+      window.addEventListener("resize", () => drawCharts());
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+id,name,role,start,success_end,error_branches,data_changed,prototype_note
+UF-01,Khách khám phá và học thử,C,VS-01,VS-02/03/04/05/08/09,Empty search;Missing lesson;Missing QA,Không,CTA chung
+UF-02,Đăng nhập theo vai trò,C→LOGIN,VS-10,VS-15/16/22,Sai khoá;Pending;Rejected;Locked;Unsafe next,vs_session_v1,Redirect theo role
+UF-03,Đăng ký và duyệt,C→AD,VS-11,VS-10/20,Form lỗi;Email trùng;Pending,users,Xác nhận admin
+UF-04,Quên mật khẩu,C,VS-12,VS-12 success,Email sai,Không,Không gửi email thật
+UF-05,Học bài và lưu tiến độ,C+SV,VS-04,VS-15,Chưa đăng nhập;Missing id,completedLessons,Toggle hoàn thành
+UF-06,Máy tính ma trận,C,VS-05,VS-05 result,Ô sai;Suy biến;Vô nghiệm;Vô số nghiệm,Không,Stepper từng bước
+UF-07,Làm đề kiểm tra,C+SV,VS-06,VS-06 result,Hết giờ;Nháp;Huỷ,submissions;sessionStorage,Tự nộp hết giờ
+UF-08,Tự luận,C+SV,VS-07,VS-07/18,Bài quá ngắn,Khách không lưu;SV submission;Draft,Điểm chỉ gợi ý
+UF-09,Flashcards,C+SV,VS-08,VS-08,Filter rỗng,vs_flash_v1_userId,Space lật thẻ
+UF-10,Hỏi đáp,C+LOGIN,VS-09,VS-09,Chưa đăng nhập;Missing id,qa;votes;answers,Best answer check quyền
+UF-11,Giảng viên soạn giao chấm,GV,VS-16,VS-19,Validation;Xác nhận xoá,lessons;assignments;exams;submissions,Publish→submit→grade
+UF-12,Quản trị hệ thống,AD,VS-22,VS-20/21/22,Tự xoá;Cascade;Reset confirm,Toàn bộ DB,Reset cần xác nhận
+UF-13,Sao lưu và phục hồi JSON,LOGIN,VS-24,VS-10,JSON sai;Quá 5MB;Quota;Huỷ,Toàn bộ DB,Xoá phiên sau import
+UF-14,Lỗi và phân quyền,ALL,Any,VS-10/13/14,Sai quyền;Sai route;JS error,Không,Next an toàn

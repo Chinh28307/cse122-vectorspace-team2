@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quản lý tài khoản · VectorSpace</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230e9f8a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css?v=20261126-5">
+  <style>
+    .au-toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+    .au-toolbar .search { flex: 1; min-width: 190px; }
+    .au-toolbar select { width: auto; }
+    .tbl td.actions { text-align: right; }
+    .table-actions { display: flex; gap: 4px; justify-content: flex-end; flex-wrap: wrap; }
+    .role-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  </style>
+</head>
+<body data-auth="admin">
+  <a class="skip-link" href="#main">Bỏ qua điều hướng</a>
+  <div id="header-root"></div>
+
+  <main id="main">
+    <section class="container" style="padding-top:34px;padding-bottom:50px">
+      <div class="sec-head">
+        <div>
+          <span class="eyebrow">Quản trị viên</span>
+          <h1 style="font-size:clamp(26px,3.6vw,38px);letter-spacing:-.02em">Quản lý tài khoản</h1>
+          <p class="muted">Duyệt tài khoản mới, gán vai trò, khóa/mở khóa và quản lý hồ sơ người dùng.</p>
+        </div>
+        <button class="btn btn-primary btn-sm" id="addUser">+ Thêm người dùng</button>
+      </div>
+
+      <div class="grid cols-4 mb-16" id="auKpis"></div>
+
+      <div class="au-toolbar">
+        <input type="search" class="search" id="auSearch" placeholder="Tìm theo tên hoặc email…" aria-label="Tìm người dùng">
+        <select id="auRole" aria-label="Vai trò"><option value="all">Mọi vai trò</option><option value="student">Sinh viên</option><option value="teacher">Giảng viên</option><option value="admin">Quản trị viên</option></select>
+        <select id="auStatus" aria-label="Trạng thái"><option value="all">Mọi trạng thái</option><option value="active">Hoạt động</option><option value="pending">Chờ duyệt</option><option value="locked">Đã khoá</option><option value="rejected">Bị từ chối</option></select>
+      </div>
+
+      <div class="card" style="padding:0;overflow:hidden">
+        <div class="table-wrap"><table class="tbl">
+          <thead><tr><th>Người dùng</th><th>Vai trò</th><th>Trạng thái</th><th>Ngày tham gia</th><th class="actions">Thao tác</th></tr></thead>
+          <tbody id="auRows"></tbody>
+        </table></div>
+        <div id="auEmpty" class="empty" hidden style="padding:30px"><p class="small muted">Không có người dùng phù hợp bộ lọc.</p></div>
+      </div>
+    </section>
+  </main>
+
+  <dialog class="dlg" id="userDlg" aria-labelledby="udTitle">
+    <form id="udForm" novalidate>
+      <div class="dlg-head"><h3 id="udTitle">Thêm người dùng</h3><button type="button" class="icon-btn" id="udX" aria-label="Đóng">✕</button></div>
+      <div class="dlg-body">
+        <div class="field-row">
+          <div class="field"><label for="udName">Họ và tên</label><input type="text" id="udName"><div class="err"></div></div>
+          <div class="field"><label for="udEmail">Email</label><input type="email" id="udEmail"><div class="err"></div></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label for="udRole">Vai trò</label><select id="udRole"><option value="student">Sinh viên</option><option value="teacher">Giảng viên</option><option value="admin">Quản trị viên</option></select></div>
+          <div class="field"><label for="udStatus">Trạng thái</label><select id="udStatus"><option value="active">Hoạt động</option><option value="pending">Chờ duyệt</option><option value="locked">Đã khoá</option></select></div>
+        </div>
+        <div class="field"><label for="udBio">Giới thiệu</label><textarea id="udBio" rows="2"></textarea></div>
+        <div class="field"><label for="udPw">Mật khẩu</label><input type="text" id="udPw" placeholder="Mặc định 123456"><div class="err"></div>
+          <p class="xs muted" style="margin-top:4px">Khi sửa, để trống nếu không đổi mật khẩu.</p></div>
+      </div>
+      <div class="dlg-foot"><button type="button" class="btn btn-ghost btn-sm" id="udCancel">Huỷ</button><button type="submit" class="btn btn-primary btn-sm">Lưu</button></div>
+    </form>
+  </dialog>
+
+  <div id="footer-root"></div>
+  <script src="js/data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/main.js?v=20261126-4"></script>
+  <script src="js/mascots.js"></script>
+  <script src="js/banner.js"></script>
+  <script>
+    (function () {
+      const $ = VS.$;
+      const db = VS.db();
+      const me = VS.user();
+      const state = { q: "", role: "all", status: "all" };
+      let editing = null;
+
+      function rows() {
+        const needle = state.q.toLowerCase().trim();
+        return db.users.filter(u => {
+          if (state.role !== "all" && u.role !== state.role) return false;
+          if (state.status !== "all" && u.status !== state.status) return false;
+          if (needle && !(u.name + " " + u.email).toLowerCase().includes(needle)) return false;
+          return true;
+        });
+      }
+
+      function renderKPIs() {
+        const pending = db.users.filter(u => u.status === "pending").length;
+        const locked = db.users.filter(u => u.status === "locked").length;
+        const teachers = db.users.filter(u => u.role === "teacher").length;
+        $("#auKpis").innerHTML = `
+          <div class="card card-pad"><div class="tile-ic info mb-8">${VS.icon("users", 16)}</div><div class="kpi-val" style="font-size:24px;font-weight:800">${db.users.length}</div><div class="xs muted">Tổng người dùng</div></div>
+          <div class="card card-pad"><div class="tile-ic warn mb-8">${VS.icon("clock", 16)}</div><div class="kpi-val" style="font-size:24px;font-weight:800">${pending}</div><div class="xs muted">Chờ duyệt</div></div>
+          <div class="card card-pad"><div class="tile-ic mb-8">${VS.icon("lock", 16)}</div><div class="kpi-val" style="font-size:24px;font-weight:800">${locked}</div><div class="xs muted">Đã khoá</div></div>
+          <div class="card card-pad"><div class="tile-ic acc mb-8">${VS.icon("book", 16)}</div><div class="kpi-val" style="font-size:24px;font-weight:800">${teachers}</div><div class="xs muted">Giảng viên</div></div>`;
+      }
+
+      function renderTable() {
+        const list = rows();
+        $("#auEmpty").hidden = list.length > 0;
+        $("#auRows").innerHTML = list.map(u => {
+          const self = u.id === me.id;
+          const actions = [];
+          if (u.status === "pending") {
+            actions.push(`<button class="btn btn-primary btn-xs" data-approve="${u.id}">Duyệt</button>`);
+            actions.push(`<button class="btn btn-ghost btn-xs" data-reject="${u.id}">Từ chối</button>`);
+          } else if (u.status === "locked" || u.status === "rejected") {
+            actions.push(`<button class="btn btn-soft btn-xs" data-unlock="${u.id}">${u.status === "locked" ? "Mở khoá" : "Khôi phục"}</button>`);
+          } else if (!self) {
+            actions.push(`<button class="btn btn-ghost btn-xs" data-lock="${u.id}">Khoá</button>`);
+          }
+          actions.push(`<button class="btn btn-ghost btn-xs" data-edit="${u.id}">Sửa</button>`);
+          if (!self) actions.push(`<button class="btn btn-ghost btn-xs" style="color:var(--danger)" data-del="${u.id}">Xoá</button>`);
+          return `<tr>
+            <td><div class="flex" style="gap:9px;align-items:center"><span class="avatar" aria-hidden="true">${VS.initials(u.name)}</span>
+              <div><b class="small">${VS.esc(u.name)}${self ? ' <span class="badge badge-brand">bạn</span>' : ""}</b><div class="xs muted">${VS.esc(u.email)}</div></div></div></td>
+            <td><span class="badge ${u.role === "admin" ? "badge-accent" : u.role === "teacher" ? "badge-brand" : "badge-info"}">${VS.ROLE[u.role] || u.role}</span></td>
+            <td>${VS.badge(u.status)}</td>
+            <td class="small muted">${VS.fmtDate(u.joinedAt)}</td>
+            <td class="actions"><div class="table-actions">${actions.join("")}</div></td>
+          </tr>`;
+        }).join("");
+
+        VS.$$("#auRows [data-approve]").forEach(b => b.onclick = () => setStatus(Number(b.dataset.approve), "active", "Đã duyệt tài khoản."));
+        VS.$$("#auRows [data-reject]").forEach(b => b.onclick = () => {
+          if (!confirm("Từ chối tài khoản này? Người dùng sẽ không thể đăng nhập.")) return;
+          setStatus(Number(b.dataset.reject), "rejected", "Đã từ chối tài khoản.");
+        });
+        VS.$$("#auRows [data-lock]").forEach(b => b.onclick = () => setStatus(Number(b.dataset.lock), "locked", "Đã khoá tài khoản."));
+        VS.$$("#auRows [data-unlock]").forEach(b => b.onclick = () => setStatus(Number(b.dataset.unlock), "active", "Đã mở lại tài khoản."));
+        VS.$$("#auRows [data-edit]").forEach(b => b.onclick = () => openUser(Number(b.dataset.edit)));
+        VS.$$("#auRows [data-del]").forEach(b => b.onclick = () => {
+          const u = db.users.find(x => x.id === Number(b.dataset.del));
+          if (!confirm(`Xoá tài khoản “${u.name}”? Không thể hoàn tác.`)) return;
+          db.users = db.users.filter(x => x.id !== u.id);
+          VS.save(); renderKPIs(); renderTable(); VS.toast("Đã xoá tài khoản.");
+        });
+      }
+
+      function setStatus(id, status, msg) {
+        const u = db.users.find(x => x.id === id);
+        if (!u) return;
+        u.status = status;
+        VS.save(); renderKPIs(); renderTable(); VS.toast(msg);
+      }
+
+      function openUser(id) {
+        const u = id ? db.users.find(x => x.id === id) : null;
+        editing = u;
+        $("#udTitle").textContent = u ? "Sửa người dùng" : "Thêm người dùng";
+        $("#udName").value = u ? u.name : "";
+        $("#udEmail").value = u ? u.email : "";
+        $("#udRole").value = u ? u.role : "student";
+        $("#udStatus").value = u ? (["active", "pending", "locked"].includes(u.status) ? u.status : "active") : "active";
+        $("#udBio").value = u ? u.bio || "" : "";
+        $("#udPw").value = "";
+        $("#udPw").placeholder = u ? "Để trống nếu không đổi" : "Mặc định 123456";
+        $("#udForm").querySelectorAll(".field").forEach(f => f.classList.remove("invalid"));
+        $("#userDlg").showModal();
+        setTimeout(() => $("#udName").focus(), 50);
+      }
+
+      $("#udX").onclick = $("#udCancel").onclick = () => $("#userDlg").close();
+      $("#addUser").onclick = () => openUser(null);
+      $("#udForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const name = $("#udName"), email = $("#udEmail"), pw = $("#udPw");
+        let ok = true;
+        const err = (el, msg) => { const f = el.closest(".field"); f.classList.toggle("invalid", !!msg); f.querySelector(".err").textContent = msg || ""; };
+        err(name, name.value.trim().length < 2 ? "Họ tên cần ít nhất 2 ký tự." : ""); if (name.value.trim().length < 2) ok = false;
+        const em = email.value.trim();
+        err(email, !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em) ? "Email không hợp lệ." : db.users.some(x => x.email.toLowerCase() === em.toLowerCase() && (!editing || x.id !== editing.id)) ? "Email đã tồn tại." : ""); if (email.closest(".field").classList.contains("invalid")) ok = false;
+        if (pw.value && pw.value.length < 6) { err(pw, "Mật khẩu cần ít nhất 6 ký tự."); ok = false; } else err(pw, "");
+        if (!ok) return;
+        const payload = { name: name.value.trim(), email: em, role: $("#udRole").value, status: $("#udStatus").value, bio: $("#udBio").value.trim() };
+        if (payload.role === "admin" && editing && editing.id === me.id && payload.status !== "active") {
+          VS.toast("Không thể tự khoá tài khoản của bạn.", "err"); return;
+        }
+        if (editing) {
+          Object.assign(editing, payload);
+          if (pw.value) editing.password = pw.value;
+          if (editing.id === me.id) VS.session.set(editing);
+        } else {
+          db.users.push(Object.assign({ id: VS.uid("users"), password: pw.value || "123456", joinedAt: VS.today(), completedLessons: [] }, payload));
+        }
+        VS.save(); $("#userDlg").close(); VS.ui.renderChrome(); renderKPIs(); renderTable();
+        VS.toast(editing ? "Đã cập nhật người dùng." : "Đã thêm người dùng mới.");
+      });
+
+      $("#auSearch").addEventListener("input", (e) => {
+        state.q = e.target.value; renderTable();
+      });
+      $("#auRole").onchange = (e) => { state.role = e.target.value; renderTable(); };
+      $("#auStatus").onchange = (e) => { state.status = e.target.value; renderTable(); };
+
+      renderKPIs();
+      renderTable();
+    })();
+  </script>
+</body>
+</html>

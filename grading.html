@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chấm bài · VectorSpace</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230e9f8a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css?v=20261126-5">
+  <style>
+    .gr-split > :first-child, .gr-split > :last-child { grid-column: span 6; }
+    @media (max-width: 960px) { .gr-split > :nth-child(n) { grid-column: 1 / -1; } .gr-side { position: static !important; } }
+    .gr-side { position: sticky; top: 84px; }
+    .tbl tr.sel { background: var(--brand-soft); }
+    .tbl tbody tr[data-pick] { cursor: pointer; }
+    .tbl tbody tr[data-pick]:hover { background: var(--surface-2); }
+    .ans-line { display: flex; gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: 13px; align-items: flex-start; }
+    .ans-line:last-child { border-bottom: 0; }
+    .ans-line .mark { flex: 0 0 auto; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; }
+    .ans-line .mark.ok { background: var(--ok-soft); color: var(--ok); }
+    .ans-line .mark.no { background: var(--danger-soft); color: var(--danger); }
+    .quick-scores { display: flex; gap: 6px; flex-wrap: wrap; }
+  </style>
+</head>
+<body data-auth="teacher,admin">
+  <a class="skip-link" href="#main">Bỏ qua điều hướng</a>
+  <div id="header-root"></div>
+
+  <main id="main">
+    <section class="container" style="padding-top:34px;padding-bottom:50px">
+      <div class="sec-head">
+        <div>
+          <span class="eyebrow">Giảng viên</span>
+          <h1 style="font-size:clamp(26px,3.6vw,38px);letter-spacing:-.02em">Chấm bài &amp; phản hồi</h1>
+          <p class="muted">Chọn bài nộp để xem bài làm, nhận gợi ý điểm theo ý chính và gửi phản hồi cho sinh viên.</p>
+        </div>
+        <span class="badge badge-warn" id="grPendingBadge">—</span>
+      </div>
+
+      <div class="grid cols-4 mb-16" id="grKpis"></div>
+
+      <div class="split gr-split">
+        <div>
+          <div class="card card-pad" style="padding:14px 16px;margin-bottom:14px">
+            <div class="flex" style="gap:8px;flex-wrap:wrap">
+              <input type="search" id="grSearch" placeholder="Tìm sinh viên hoặc bài…" style="flex:1;min-width:170px" aria-label="Tìm bài nộp">
+              <select id="grKind" style="width:auto" aria-label="Loại bài">
+                <option value="all">Mọi loại</option>
+                <option value="assignment">Bài tập</option>
+                <option value="exam">Đề kiểm tra</option>
+                <option value="practice">Luyện tập</option>
+              </select>
+              <select id="grStatus" style="width:auto" aria-label="Trạng thái">
+                <option value="pending">Chờ chấm</option>
+                <option value="all">Tất cả</option>
+                <option value="graded">Đã chấm</option>
+              </select>
+            </div>
+          </div>
+          <div class="card" style="padding:0;overflow:hidden">
+            <div class="table-wrap">
+              <table class="tbl">
+                <thead><tr><th>Sinh viên</th><th>Bài nộp</th><th>Ngày</th><th>Điểm</th><th>Trạng thái</th></tr></thead>
+                <tbody id="grRows"></tbody>
+              </table>
+            </div>
+            <div id="grEmpty" class="empty" hidden style="padding:28px"><p class="small muted">Không có bài nộp phù hợp bộ lọc.</p></div>
+          </div>
+        </div>
+        <div class="gr-side" id="grDetail"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="footer-root"></div>
+  <script src="js/data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/main.js?v=20261126-4"></script>
+  <script src="js/mascots.js"></script>
+  <script src="js/banner.js"></script>
+  <script>
+    (function () {
+      const $ = VS.$;
+      const db = VS.db();
+      const state = { q: "", kind: "all", status: "pending", sel: null };
+      const userOf = (id) => db.users.find(u => u.id === id);
+      const nameOf = (id) => { const u = userOf(id); return u ? u.name : "Ẩn danh"; };
+      const kindLabel = (k) => k === "exam" ? "Đề kiểm tra" : k === "practice" ? "Luyện tập" : "Bài tập";
+      const sortNew = (a, b) => (a.submittedAt < b.submittedAt ? 1 : -1);
+      const isPending = (s) => s.status !== "graded" && s.status !== "cancelled";
+
+      function filtered() {
+        const needle = state.q.toLowerCase().trim();
+        return db.submissions.filter(s => {
+          if (state.kind !== "all" && s.kind !== state.kind) return false;
+          if (state.status === "pending" && !isPending(s)) return false;
+          if (state.status === "graded" && s.status !== "graded") return false;
+          if (needle && !(nameOf(s.studentId) + " " + s.title).toLowerCase().includes(needle)) return false;
+          return true;
+        }).sort(sortNew);
+      }
+
+      function relatedQuestions(s) {
+        let ids = [];
+        if (s.kind === "assignment") { const a = db.assignments.find(x => x.id === s.refId); if (a) ids = a.questionIds; }
+        else if (s.kind === "exam") { const e = db.exams.find(x => x.id === s.refId); if (e) ids = e.questionIds; }
+        else ids = [s.refId];
+        return db.questions.filter(q => ids.includes(q.id));
+      }
+
+      const PHRASES = ["vô nghiệm", "vô số nghiệm", "nghiệm duy nhất", "khả nghịch", "độc lập tuyến tính", "phụ thuộc tuyến tính", "chéo hoá", "trị riêng", "vector riêng", "không gian nghiệm", "cơ sở", "hạng", "định thức", "det", "rank"];
+      function suggest(s) {
+        const text = (s.essayText || "").toLowerCase();
+        if (!text.trim()) return null;
+        const rel = relatedQuestions(s).filter(q => q.type === "essay" && q.solution);
+        if (!rel.length) return null;
+        const terms = new Set();
+        rel.forEach(q => {
+          const src = q.solution.toLowerCase();
+          PHRASES.forEach(p => { if (src.includes(p)) terms.add(p); });
+          (q.solution.match(/-?\d+(?:[.,/]\d+)?/g) || []).forEach(n => { if (n.length > 1) terms.add(n); });
+        });
+        const list = [...terms];
+        const hit = list.filter(t => text.includes(t));
+        if (!list.length) return null;
+        let pct = hit.length / list.length;
+        if (text.length < 80) pct = Math.min(pct, 0.4);
+        const max = s.maxScore || 10;
+        return { score: Math.round(pct * max * 10) / 10, hit: hit.length, total: list.length };
+      }
+
+      function renderKPIs() {
+        const pending = db.submissions.filter(isPending).length;
+        const graded = db.submissions.filter(s => s.status === "graded" && s.maxScore);
+        const avg = graded.length ? Math.round(graded.reduce((t, s) => t + (s.score / s.maxScore) * 100, 0) / graded.length) : null;
+        $("#grPendingBadge").textContent = pending + " bài chờ chấm";
+        $("#grKpis").innerHTML = `
+          <div class="card card-pad"><div class="tile-ic warn mb-8">${VS.icon("clock", 16)}</div><div class="kpi-val" style="font-size:24px;font-weight:800">${pending}</div><div class="xs muted">Chờ chấm</div></div>
+          <div class="card card-pad"><div class="tile-ic acc mb-8">${VS.icon("check", 16)}</div><div class="kpi-val" style="font-size:24px;font-weight:800">${graded.length}</div><div class="xs muted">Đã chấm</div></div>
+          <div class="card card-pad"><div class="tile-ic info mb-8">${VS.icon("chart", 16)}</div><div class="kpi-val" style="font-size:24px;font-weight:800">${avg == null ? "—" : avg + "%"}</div><div class="xs muted">Điểm trung bình</div></div>
+          <div class="card card-pad"><div class="tile-ic mb-8">${VS.icon("users", 16)}</div><div class="kpi-val" style="font-size:24px;font-weight:800">${new Set(db.submissions.map(s => s.studentId)).size}</div><div class="xs muted">Sinh viên có bài nộp</div></div>`;
+      }
+
+      function renderList() {
+        const list = filtered();
+        $("#grEmpty").hidden = list.length > 0;
+        $("#grRows").innerHTML = list.map(s => {
+          const u = userOf(s.studentId);
+          return `<tr data-pick="${s.id}" class="${state.sel === s.id ? "sel" : ""}">
+            <td><div class="flex" style="gap:8px;align-items:center"><span class="avatar" aria-hidden="true">${VS.initials(u ? u.name : "?")}</span><div><b class="small">${VS.esc(u ? u.name : "Ẩn danh")}</b><div class="xs muted">${u ? (u.role === "student" ? "Sinh viên" : VS.ROLE[u.role]) : ""}</div></div></div></td>
+            <td><b class="small">${VS.esc(s.title)}</b><div class="xs muted">${kindLabel(s.kind)}</div></td>
+            <td class="small muted">${VS.fmtDate(s.submittedAt)}</td>
+            <td>${s.score == null ? '<span class="muted">—</span>' : `<b>${s.score}</b><span class="muted xs">/${s.maxScore}</span>`}</td>
+            <td>${VS.badge(s.status)}</td>
+          </tr>`;
+        }).join("");
+        VS.$$("#grRows tr").forEach(tr => tr.onclick = () => { state.sel = Number(tr.dataset.pick); renderList(); renderDetail(); });
+      }
+
+      function renderDetail() {
+        const s = db.submissions.find(x => x.id === state.sel);
+        const host = $("#grDetail");
+        if (!s) { host.innerHTML = `<div class="card card-pad empty"><div class="empty-ic">${VS.icon("edit", 22)}</div><h3>Chọn một bài nộp</h3><p class="small muted">Chọn bài ở danh sách bên trái để xem và chấm.</p></div>`; return; }
+        const rel = relatedQuestions(s);
+        const essayQs = rel.filter(q => q.type === "essay");
+        const mcqQs = rel.filter(q => q.type === "mcq");
+        const sug = suggest(s);
+        const answers = s.answers || {};
+        const mcqHTML = mcqQs.length ? `<div class="mt-8">${mcqQs.map(q => {
+          const ch = answers[q.id];
+          const ok = ch === q.answer;
+          return `<div class="ans-line"><span class="mark ${ch === undefined ? "" : ok ? "ok" : "no"}" style="${ch === undefined ? "background:var(--surface-2);color:var(--muted)" : ""}">${ch === undefined ? "–" : ok ? "✓" : "✗"}</span>
+            <div><div>${VS.esc(q.content)}</div><div class="xs muted">${ch === undefined ? "Chưa chọn" : "Chọn: " + String.fromCharCode(65 + ch) + ". " + VS.esc(q.options[ch])} · Đáp án ${String.fromCharCode(65 + q.answer)}</div></div></div>`;
+        }).join("")}</div>` : "";
+        host.innerHTML = `
+          <div class="card card-pad">
+            <div class="flex between mb-8" style="gap:8px;flex-wrap:wrap">
+              <div><h3>${VS.esc(s.title)}</h3><p class="xs muted" style="margin-top:3px">${VS.esc(nameOf(s.studentId))} · ${kindLabel(s.kind)} · nộp ${VS.fmtDate(s.submittedAt)}</p></div>
+              ${VS.badge(s.status)}
+            </div>
+            ${s.essayText ? `<div class="mt-8"><span class="small strong">Bài làm tự luận</span><div class="prompt-box mt-8" style="max-height:260px;overflow:auto">${VS.esc(s.essayText)}</div></div>`
+              : `<p class="small muted mt-8">Không có bài viết tự luận. ${mcqQs.length ? "Xem chi tiết trắc nghiệm bên dưới." : ""}</p>`}
+            ${mcqQs.length ? `<details class="mt-8" ${s.essayText ? "" : "open"}><summary class="small strong" style="cursor:pointer">Chi tiết trắc nghiệm (${Object.keys(answers).length}/${mcqQs.length} câu)</summary>${mcqHTML}</details>` : ""}
+            ${essayQs.length ? `<details class="mt-8"><summary class="small strong" style="cursor:pointer">Đáp án mẫu câu tự luận</summary>${essayQs.map(q => `<div class="prompt-box mt-8"><b>Câu ${q.id}:</b>\n${VS.esc(q.solution)}</div>`).join("")}</details>` : ""}
+
+            <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+            ${s.status === "cancelled" ? `<div class="notice warn small"><b>Bài đã huỷ.</b> Sinh viên huỷ bài làm trước khi nộp nên không có nội dung để chấm.</div>` : `
+            ${sug ? `<div class="notice info small mb-16">
+              <b>Gợi ý điểm:</b> ${sug.score}/${s.maxScore} — khớp ${sug.hit}/${sug.total} ý chính từ đáp án. Chỉ mang tính tham khảo.
+              <button class="btn btn-ghost btn-xs" id="applySug" style="margin-left:6px">Áp dụng</button>
+            </div>` : ""}
+            <div class="grid" style="gap:10px">
+              <div class="field" style="margin:0"><label for="gScore">Điểm (0 – ${s.maxScore})</label><input type="number" id="gScore" min="0" max="${s.maxScore}" step="0.25" value="${s.score == null ? "" : s.score}"><div class="err"></div></div>
+              <div class="quick-scores">${[5, 7, 8, 9, 10].filter(v => v <= s.maxScore).map(v => `<button class="btn btn-ghost btn-xs" data-sc="${v}">${v}</button>`).join("")}</div>
+              <div class="field" style="margin:0"><label for="gFb">Nhận xét &amp; phản hồi</label><textarea id="gFb" rows="3" placeholder="Điểm mạnh, phần cần sửa, gợi ý ôn lại…">${VS.esc(s.feedback || "")}</textarea><div class="err"></div></div>
+              <div class="flex" style="gap:8px;flex-wrap:wrap">
+                <button class="btn btn-primary btn-sm" id="saveGrade">Lưu &amp; chấm điểm</button>
+                ${s.status === "graded" ? `<button class="btn btn-ghost btn-sm" id="reopen">Chuyển về chờ chấm</button>` : ""}
+              </div>
+            </div>`}
+          </div>`;
+        if ($("#applySug")) $("#applySug").onclick = () => { $("#gScore").value = sug.score; VS.toast("Đã điền điểm gợi ý, có thể chỉnh lại."); };
+        VS.$$("[data-sc]").forEach(b => b.onclick = () => { $("#gScore").value = b.dataset.sc; });
+        if ($("#saveGrade")) $("#saveGrade").onclick = () => {
+          const sc = $("#gScore"), fb = $("#gFb");
+          const v = Number(sc.value);
+          let ok = true;
+          err(sc, sc.value === "" || !(v >= 0 && v <= s.maxScore) ? `Điểm phải trong khoảng 0 – ${s.maxScore}.` : ""); if (sc.value === "" || !(v >= 0 && v <= s.maxScore)) ok = false;
+          err(fb, fb.value.trim().length < 5 ? "Nhận xét cần ít nhất 5 ký tự để sinh viên biết cần cải thiện gì." : ""); if (fb.value.trim().length < 5) ok = false;
+          if (!ok) return;
+          s.score = v; s.feedback = fb.value.trim(); s.status = "graded"; s.gradedAt = VS.today();
+          VS.save(); renderKPIs(); renderList(); renderDetail();
+          VS.toast(`Đã chấm ${v}/${s.maxScore} điểm.`);
+        };
+        if ($("#reopen")) $("#reopen").onclick = () => {
+          s.status = "pending"; s.score = null; s.feedback = "";
+          VS.save(); renderKPIs(); renderList(); renderDetail(); VS.toast("Đã chuyển bài về chờ chấm.");
+        };
+        function err(el, msg) { const f = el.closest(".field"); f.classList.toggle("invalid", !!msg); f.querySelector(".err").textContent = msg || ""; }
+      }
+
+      function refreshSearch() {
+        renderList();
+      }
+      $("#grSearch").addEventListener("input", (e) => {
+        state.q = e.target.value; refreshSearch();
+      });
+      $("#grKind").onchange = (e) => { state.kind = e.target.value; renderList(); };
+      $("#grStatus").onchange = (e) => { state.status = e.target.value; renderList(); };
+
+      renderKPIs();
+      renderList();
+      const firstPending = filtered()[0];
+      state.sel = firstPending ? firstPending.id : (db.submissions[0] || {}).id || null;
+      renderList();
+      renderDetail();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cài đặt · VectorSpace</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230e9f8a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css?v=20261126-5">
+  <style>
+    .set-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px dashed var(--line); }
+    .set-row:last-child { border-bottom: 0; padding-bottom: 0; }
+    .seg { display: inline-flex; gap: 4px; background: var(--surface-2); padding: 4px; border-radius: 10px; }
+    .seg button { border: 0; background: none; padding: 7px 16px; border-radius: 8px; font-size: 13.5px; font-weight: 600; color: var(--muted); cursor: pointer; display: flex; gap: 6px; align-items: center; }
+    .seg button.active { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
+    .set-split > :first-child { grid-column: span 7; }
+    .set-split > :last-child { grid-column: span 5; }
+    @media (max-width: 900px) { .set-split > :nth-child(n) { grid-column: 1 / -1; } }
+    .danger-zone { border-color: color-mix(in srgb, var(--danger) 40%, var(--line)); }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Bỏ qua điều hướng</a>
+  <div id="header-root"></div>
+
+  <main id="main">
+    <section class="container" style="padding-top:34px;padding-bottom:50px">
+      <div id="setRoot"></div>
+    </section>
+  </main>
+
+  <div id="footer-root"></div>
+  <script src="js/data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/main.js?v=20261126-4"></script>
+  <script src="js/mascots.js"></script>
+  <script src="js/banner.js"></script>
+  <script>
+    (function () {
+      const $ = VS.$;
+      const root = $("#setRoot");
+      const u = VS.user();
+      if (!u) {
+        root.innerHTML = `<div class="empty"><div class="empty-ic">${VS.icon("settings", 24)}</div><h2>Cần đăng nhập</h2><p>Đăng nhập để thay đổi cài đặt tài khoản. Giao diện sáng/tối vẫn dùng được qua nút mặt trời trên thanh điều hướng.</p><a class="btn btn-primary mt-16" href="login.html?next=settings.html">Đăng nhập</a></div>`;
+        return;
+      }
+      const key = "vs_settings_" + u.id;
+      const defaults = { reduceMotion: false, notif: { assignment: true, grade: true, qa: true, email: false } };
+      let cfg = defaults;
+      try { cfg = Object.assign({}, defaults, JSON.parse(localStorage.getItem(key) || "{}")); cfg.notif = Object.assign({}, defaults.notif, cfg.notif); } catch (e) { cfg = defaults; }
+      const save = () => { try { localStorage.setItem(key, JSON.stringify(cfg)); } catch (e) { /* quota */ } };
+
+      const theme = () => (document.body.classList.contains("dark") ? "dark" : "light");
+      const applyTheme = (mode) => {
+        document.body.classList.toggle("dark", mode === "dark");
+        localStorage.setItem("vs_theme", mode);
+        VS.$$("#themeSeg button").forEach(b => b.classList.toggle("active", b.dataset.theme === mode));
+        const tb = $("#themeBtn");
+        if (tb) tb.innerHTML = VS.icon(mode === "dark" ? "sun" : "moon", 18);
+      };
+      const applyMotion = () => {
+        document.body.classList.toggle("reduce-motion", !!cfg.reduceMotion);
+        localStorage.setItem("vs_reduce_motion", cfg.reduceMotion ? "1" : "0");
+      };
+
+      root.innerHTML = `
+        <div class="sec-head">
+          <div><span class="eyebrow">Tài khoản</span><h1 style="font-size:clamp(26px,3.6vw,36px);letter-spacing:-.02em">Cài đặt</h1>
+          <p class="muted">Tùy chỉnh giao diện và cách nhận thông báo. Thay đổi được lưu tự động.</p></div>
+        </div>
+        <div class="split set-split">
+          <div class="grid" style="gap:16px">
+            <div class="card card-pad">
+              <h3 class="mb-8">Giao diện</h3>
+              <div class="set-row">
+                <div><b class="small">Chế độ màu</b><div class="xs muted">Sáng hoặc tối, áp dụng cho toàn bộ VectorSpace.</div></div>
+                <div class="seg" id="themeSeg">
+                  <button data-theme="light" class="${theme() === "light" ? "active" : ""}">${VS.icon("sun", 14)} Sáng</button>
+                  <button data-theme="dark" class="${theme() === "dark" ? "active" : ""}">${VS.icon("moon", 14)} Tối</button>
+                </div>
+              </div>
+              <div class="set-row">
+                <div><b class="small">Giảm chuyển động</b><div class="xs muted">Tắt hiệu ứng lật thẻ, hoạt ảnh — phù hợp khi nhạy cảm chuyển động.</div></div>
+                <label class="switch"><input type="checkbox" id="motionSw" ${cfg.reduceMotion ? "checked" : ""}><span></span></label>
+              </div>
+              <div class="set-row">
+                <div><b class="small">Cỡ chữ</b><div class="xs muted">Trình duyệt hỗ trợ thu phóng bằng Ctrl + / Ctrl −.</div></div>
+                <span class="badge">Mặc định</span>
+              </div>
+            </div>
+
+            <div class="card card-pad">
+              <h3 class="mb-8">Thông báo</h3>
+              <div class="set-row"><div><b class="small">Bài tập mới &amp; hạn nộp</b><div class="xs muted">Khi giảng viên giao bài hoặc sắp đến hạn.</div></div><label class="switch"><input type="checkbox" data-notif="assignment" ${cfg.notif.assignment ? "checked" : ""}><span></span></label></div>
+              <div class="set-row"><div><b class="small">Kết quả chấm bài</b><div class="xs muted">Khi bài nộp được chấm và có phản hồi.</div></div><label class="switch"><input type="checkbox" data-notif="grade" ${cfg.notif.grade ? "checked" : ""}><span></span></label></div>
+              <div class="set-row"><div><b class="small">Trả lời câu hỏi</b><div class="xs muted">Khi có người trả lời câu hỏi bạn đăng.</div></div><label class="switch"><input type="checkbox" data-notif="qa" ${cfg.notif.qa ? "checked" : ""}><span></span></label></div>
+              <div class="set-row"><div><b class="small">Bản tin email hằng tuần</b><div class="xs muted">Tóm tắt tiến độ và bài mới qua email.</div></div><label class="switch"><input type="checkbox" data-notif="email" ${cfg.notif.email ? "checked" : ""}><span></span></label></div>
+            </div>
+
+            <div class="card card-pad">
+              <div class="flex between" style="align-items:flex-start;gap:14px">
+                <div><h3 class="mb-8">Sao lưu &amp; phục hồi</h3><p class="xs muted mt-8">Lưu dữ liệu VectorSpace vào tệp JSON để chuyển sang thiết bị khác hoặc khôi phục khi cần.</p></div>
+                <span class="tile-ic amber" aria-hidden="true">${VS.icon("download", 20)}</span>
+              </div>
+              <div class="flex flex-wrap mt-16">
+                <button class="btn btn-primary btn-sm" id="exportData">${VS.icon("download", 15)} Xuất JSON</button>
+                <button class="btn btn-ghost btn-sm" id="importData">${VS.icon("upload", 15)} Nhập JSON</button>
+                <input type="file" id="importFile" accept=".json,application/json" hidden>
+              </div>
+              <div class="notice info mt-16" id="backupStatus" role="status" aria-live="polite">Sẵn sàng sao lưu toàn bộ người dùng, khóa học, bài giảng, bài tập, bài nộp, Q&amp;A và nội dung học tập.</div>
+              <p class="xs muted mt-8">Chỉ nhập tệp tin cậy. Dữ liệu hiện tại sẽ được thay thế và bạn cần đăng nhập lại; phiên đăng nhập, cài đặt giao diện và bản nháp chưa nộp không nằm trong tệp sao lưu.</p>
+            </div>
+
+            <div class="card card-pad danger-zone">
+              <h3 class="mb-8">Dữ liệu &amp; tài khoản</h3>
+              <div class="set-row">
+                <div><b class="small">Khôi phục dữ liệu mẫu</b><div class="xs muted">Xóa mọi thay đổi demo (bài nộp, câu hỏi, bài giảng tự tạo) và nạp lại dữ liệu gốc.</div></div>
+                <button class="btn btn-ghost btn-sm" id="resetData" style="color:var(--danger);border-color:color-mix(in srgb, var(--danger) 40%, var(--line))">Khôi phục</button>
+              </div>
+              <div class="set-row">
+                <div><b class="small">Đăng xuất</b><div class="xs muted">Thoát khỏi tài khoản trên thiết bị này.</div></div>
+                <button class="btn btn-ghost btn-sm" id="logoutBtn">Đăng xuất</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid" style="gap:16px;align-content:start">
+            <div class="card card-pad">
+              <h4 class="mb-8">Tài khoản</h4>
+              <div class="flex" style="gap:10px;align-items:center"><span class="avatar" aria-hidden="true">${VS.initials(u.name)}</span>
+                <div><b>${VS.esc(u.name)}</b><div class="xs muted">${VS.ROLE[u.role]} · ${VS.esc(u.email)}</div></div></div>
+              <div class="flex mt-16" style="gap:8px;flex-wrap:wrap">
+                <a class="btn btn-ghost btn-sm" href="profile.html">Sửa hồ sơ</a>
+                <a class="btn btn-ghost btn-sm" href="notifications.html">Thông báo</a>
+              </div>
+            </div>
+            <div class="card card-pad">
+              <h4 class="mb-8">Mẹo dùng VectorSpace</h4>
+              <ul class="xs muted" style="padding-left:16px;line-height:1.9;margin:0">
+                <li>Nhấn phím Space ở trang Flashcards để lật thẻ.</li>
+                <li>Kéo chuột trong phòng lab 3D để xoay, cuộn để phóng to.</li>
+                <li>Máy tính ma trận chấp nhận phân số như 1/3.</li>
+                <li>Mọi dữ liệu demo lưu trong trình duyệt của bạn.</li>
+              </ul>
+            </div>
+          </div>
+        </div>`;
+
+      $("#themeSeg").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-theme]");
+        if (!b) return;
+        applyTheme(b.dataset.theme);
+        VS.toast(b.dataset.theme === "dark" ? "Đã bật chế độ tối." : "Đã chuyển sang chế độ sáng.");
+      });
+      $("#motionSw").addEventListener("change", (e) => {
+        cfg.reduceMotion = e.target.checked; save(); applyMotion();
+        VS.toast(cfg.reduceMotion ? "Đã giảm chuyển động." : "Đã bật lại hiệu ứng.");
+      });
+      root.querySelectorAll("[data-notif]").forEach(sw => sw.addEventListener("change", () => {
+        cfg.notif[sw.dataset.notif] = sw.checked; save();
+        VS.toast("Đã lưu cài đặt thông báo.");
+      }));
+      const setBackupStatus = (message, type = "info") => {
+        const box = $("#backupStatus");
+        box.className = `notice ${type} mt-16`;
+        box.textContent = message;
+      };
+      $("#exportData").addEventListener("click", () => {
+        try {
+          const backup = VS.backup.create();
+          const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json;charset=utf-8" });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          const stamp = new Date().toISOString().replace("T", "_").replace(/:/g, "-").slice(0, 19);
+          link.href = url;
+          link.download = `vectorspace-backup_${stamp}.json`;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          setBackupStatus(`Đã tạo tệp sao lưu với ${backup.counts.users} người dùng, ${backup.counts.submissions} bài nộp và ${backup.counts.lessons} bài giảng.`);
+          VS.toast("Đã xuất dữ liệu JSON.", "ok");
+        } catch (e) {
+          setBackupStatus("Không thể xuất dữ liệu: " + e.message, "danger");
+          VS.toast("Không thể xuất dữ liệu JSON.", "danger");
+        }
+      });
+      $("#importData").addEventListener("click", () => {
+        $("#importFile").value = "";
+        $("#importFile").click();
+      });
+      $("#importFile").addEventListener("change", async () => {
+        const file = $("#importFile").files[0];
+        if (!file) return;
+        $("#importData").disabled = true;
+        try {
+          if (!/\.json$/i.test(file.name)) throw new Error("Vui lòng chọn tệp có đuôi .json.");
+          if (!file.size) throw new Error("Tệp sao lưu đang trống.");
+          if (file.size > VS.backup.MAX_BYTES) throw new Error("Tệp sao lưu vượt quá giới hạn 5 MB.");
+          setBackupStatus("Đang đọc và kiểm tra tệp sao lưu…", "warn");
+          const parsed = VS.backup.parse(await file.text());
+          const data = parsed.data;
+          const confirmed = confirm(`Nhập dữ liệu từ "${file.name}"?\n\nToàn bộ dữ liệu hiện tại sẽ được thay thế bằng ${data.users.length} người dùng, ${data.lessons.length} bài giảng và ${data.submissions.length} bài nộp. Bạn sẽ cần đăng nhập lại.`);
+          if (!confirmed) {
+            setBackupStatus("Đã huỷ nhập dữ liệu. Dữ liệu hiện tại không thay đổi.");
+            return;
+          }
+          setBackupStatus("Đang lưu dữ liệu vào trình duyệt…", "warn");
+          VS.backup.import(data);
+          VS.session.clear();
+          setBackupStatus("Đã nhập dữ liệu thành công. Trang sẽ tải lại để đăng nhập lại.", "info");
+          VS.toast("Đã nhập và khôi phục dữ liệu JSON.", "ok");
+          setTimeout(() => location.reload(), 900);
+        } catch (e) {
+          setBackupStatus("Không thể nhập dữ liệu: " + e.message, "danger");
+          VS.toast("Tệp sao lưu không hợp lệ.", "danger");
+        } finally {
+          $("#importData").disabled = false;
+          $("#importFile").value = "";
+        }
+      });
+      $("#resetData").addEventListener("click", () => {
+        if (!confirm("Khôi phục dữ liệu mẫu? Mọi thay đổi demo sẽ mất.")) return;
+        VS.store.reset();
+        VS.toast("Đã khôi phục dữ liệu mẫu.");
+        setTimeout(() => location.reload(), 700);
+      });
+      $("#logoutBtn").addEventListener("click", () => {
+        VS.session.clear();
+        VS.toast("Đã đăng xuất.");
+        setTimeout(() => (location.href = "index.html"), 450);
+      });
+
+      applyMotion();
+    })();
+  </script>
+</body>
+</html>

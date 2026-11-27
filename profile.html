@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hồ sơ cá nhân · VectorSpace</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230e9f8a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css?v=20261126-5">
+  <style>
+    .pf-split > :first-child { grid-column: span 7; }
+    .pf-split > :last-child { grid-column: span 5; }
+    @media (max-width: 900px) { .pf-split > :nth-child(n) { grid-column: 1 / -1; } }
+    .pf-avatar { width: 88px; height: 88px; font-size: 30px; }
+    .meter { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; margin-top: 6px; }
+    .meter > div { height: 100%; width: 0; transition: width .2s; }
+    .kv { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 13.5px; }
+    .kv:last-child { border-bottom: 0; }
+    .kv span:first-child { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Bỏ qua điều hướng</a>
+  <div id="header-root"></div>
+
+  <main id="main">
+    <section class="container" style="padding-top:34px;padding-bottom:50px">
+      <div id="pfRoot"></div>
+    </section>
+  </main>
+
+  <div id="footer-root"></div>
+  <script src="js/data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/main.js?v=20261126-4"></script>
+  <script src="js/mascots.js"></script>
+  <script src="js/banner.js"></script>
+  <script>
+    (function () {
+      const $ = VS.$;
+      const root = $("#pfRoot");
+
+      function render() {
+        const u = VS.user();
+        if (!u) {
+          root.innerHTML = `<div class="empty"><div class="empty-ic">${VS.icon("user", 24)}</div><h2>Bạn chưa đăng nhập</h2><p>Đăng nhập để xem và chỉnh sửa hồ sơ cá nhân.</p><a class="btn btn-primary mt-16" href="login.html?next=profile.html">Đăng nhập</a></div>`;
+          return;
+        }
+        const db = VS.db();
+        const isStudent = u.role === "student";
+        const subs = db.submissions.filter(s => s.studentId === u.id);
+        const lessonsDone = (u.completedLessons || []).length;
+        const roleLabel = VS.ROLE[u.role] || u.role;
+
+        root.innerHTML = `
+          <div class="sec-head">
+            <div><span class="eyebrow">Tài khoản</span><h1 style="font-size:clamp(26px,3.6vw,36px);letter-spacing:-.02em">Hồ sơ cá nhân</h1>
+            <p class="muted">Cập nhật thông tin hiển thị và mật khẩu đăng nhập.</p></div>
+          </div>
+          <div class="split pf-split">
+            <div class="grid" style="gap:16px">
+              <form class="card card-pad" id="profileForm" novalidate>
+                <h3 class="mb-16">Thông tin cá nhân</h3>
+                <div class="field-row">
+                  <div class="field"><label for="pfName">Họ và tên</label><input type="text" id="pfName" value="${VS.esc(u.name)}"><div class="err"></div></div>
+                  <div class="field"><label for="pfEmail">Email</label><input type="email" id="pfEmail" value="${VS.esc(u.email)}" readonly><div class="err"></div></div>
+                </div>
+                <div class="field"><label for="pfBio">Giới thiệu ngắn</label><textarea id="pfBio" rows="3" maxlength="200">${VS.esc(u.bio || "")}</textarea><div class="err"></div>
+                  <div class="xs muted" style="text-align:right"><span id="bioCount">0</span>/200</div></div>
+                <div class="flex" style="gap:8px"><button class="btn btn-primary btn-sm" type="submit">Lưu thay đổi</button><button class="btn btn-ghost btn-sm" type="button" id="pfReset">Hoàn tác</button></div>
+              </form>
+
+              <form class="card card-pad" id="pwForm" novalidate>
+                <h3 class="mb-16">Đổi mật khẩu</h3>
+                <div class="field"><label for="pwOld">Mật khẩu hiện tại</label><input type="password" id="pwOld" autocomplete="current-password"><div class="err"></div></div>
+                <div class="field-row">
+                  <div class="field"><label for="pwNew">Mật khẩu mới</label><input type="password" id="pwNew" autocomplete="new-password"><div class="meter"><div id="pwMeter"></div></div><div class="err"></div></div>
+                  <div class="field"><label for="pwNew2">Nhập lại mật khẩu mới</label><input type="password" id="pwNew2" autocomplete="new-password"><div class="err"></div></div>
+                </div>
+                <p class="xs muted">Tối thiểu 6 ký tự; nên có chữ và số.</p>
+                <button class="btn btn-soft btn-sm" type="submit">Cập nhật mật khẩu</button>
+                <div class="notice mt-16 small" id="pwSaved" hidden>Đã đổi mật khẩu.</div>
+              </form>
+            </div>
+
+            <div class="grid" style="gap:16px;align-content:start">
+              <div class="card card-pad" style="text-align:center">
+                <div class="avatar avatar-lg pf-avatar" style="margin:0 auto 10px">${VS.initials(u.name)}</div>
+                <h3>${VS.esc(u.name)}</h3>
+                <div class="flex" style="justify-content:center;gap:6px;margin-top:6px"><span class="badge badge-brand">${roleLabel}</span>${u.status === "active" ? '<span class="badge badge-ok">Hoạt động</span>' : VS.badge(u.status)}</div>
+                <p class="small muted mt-8" style="word-break:break-word">${VS.esc(u.email)}</p>
+                <div class="flex" style="gap:8px;justify-content:center;margin-top:14px">
+                  <a class="btn btn-ghost btn-sm" href="settings.html">Cài đặt</a>
+                  ${isStudent ? '<a class="btn btn-ghost btn-sm" href="my-progress.html">Tiến độ</a>' : ""}
+                </div>
+              </div>
+              <div class="card card-pad">
+                <h4 class="mb-8">Thông tin tài khoản</h4>
+                <div class="kv"><span>Vai trò</span><b>${roleLabel}</b></div>
+                <div class="kv"><span>Ngày tham gia</span><b>${VS.fmtDate(u.joinedAt)}</b></div>
+                <div class="kv"><span>Mã người dùng</span><b>#${u.id}</b></div>
+                ${isStudent ? `<div class="kv"><span>Bài giảng đã học</span><b>${lessonsDone}</b></div>
+                <div class="kv"><span>Bài đã nộp</span><b>${subs.length}</b></div>` : ""}
+              </div>
+            </div>
+          </div>`;
+
+        const bio = $("#pfBio"), bioCount = $("#bioCount");
+        const updateCount = () => { bioCount.textContent = bio.value.length; };
+        updateCount();
+        bio.addEventListener("input", updateCount);
+
+        $("#profileForm").addEventListener("submit", (e) => {
+          e.preventDefault();
+          const name = $("#pfName"), nameField = name.closest(".field");
+          let ok = true;
+          if (name.value.trim().length < 2) { nameField.classList.add("invalid"); nameField.querySelector(".err").textContent = "Họ tên cần ít nhất 2 ký tự."; ok = false; }
+          else nameField.classList.remove("invalid");
+          if (bio.value.length > 200) { bio.closest(".field").classList.add("invalid"); bio.closest(".field").querySelector(".err").textContent = "Tối đa 200 ký tự."; ok = false; }
+          if (!ok) return;
+          u.name = name.value.trim();
+          u.bio = bio.value.trim();
+          VS.save();
+          VS.session.set(u);
+          VS.ui.renderChrome();
+          VS.toast("Đã lưu thông tin cá nhân.");
+          render();
+        });
+        $("#pfReset").onclick = () => render();
+
+        const pwNew = $("#pwNew"), meter = $("#pwMeter");
+        pwNew.addEventListener("input", () => {
+          const v = pwNew.value;
+          let score = 0;
+          if (v.length >= 6) score++;
+          if (/[A-Za-z]/.test(v) && /\d/.test(v)) score++;
+          if (v.length >= 10) score++;
+          const colors = ["var(--line)", "var(--danger)", "var(--warn)", "var(--ok)"];
+          meter.style.width = (score / 3) * 100 + "%";
+          meter.style.background = colors[score];
+        });
+        $("#pwForm").addEventListener("submit", (e) => {
+          e.preventDefault();
+          const oldP = $("#pwOld"), n1 = $("#pwNew"), n2 = $("#pwNew2");
+          let ok = true;
+          const err = (el, msg) => { const f = el.closest(".field"); f.classList.toggle("invalid", !!msg); f.querySelector(".err").textContent = msg || ""; };
+          err(oldP, oldP.value !== u.password ? "Mật khẩu hiện tại không đúng." : ""); if (oldP.value !== u.password) ok = false;
+          err(n1, n1.value.length < 6 ? "Mật khẩu mới cần ít nhất 6 ký tự." : ""); if (n1.value.length < 6) ok = false;
+          err(n2, n2.value !== n1.value ? "Nhập lại chưa khớp." : ""); if (n2.value !== n1.value) ok = false;
+          if (!ok) return;
+          u.password = n1.value;
+          VS.save();
+          $("#pwSaved").hidden = false;
+          $("#pwForm").reset();
+          meter.style.width = "0";
+          VS.toast("Đã đổi mật khẩu.");
+          setTimeout(() => { const n = $("#pwSaved"); if (n) n.hidden = true; }, 3000);
+        });
+      }
+      render();
+    })();
+  </script>
+</body>
+</html>

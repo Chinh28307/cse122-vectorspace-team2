@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Phòng lab 3D &amp; Vector · VectorSpace</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230e9f8a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css?v=20261126-5">
+</head>
+<body>
+  <a class="skip-link" href="#main">Bỏ qua điều hướng</a>
+  <div id="header-root"></div>
+
+  <main id="main">
+    <section class="container" style="padding-top:34px">
+      <div class="sec-head">
+        <div>
+          <span class="eyebrow">Phòng thí nghiệm số</span>
+          <h1 style="font-size:clamp(26px,3.6vw,38px);letter-spacing:-.02em">Nhìn thấy Đại số tuyến tính</h1>
+          <p class="muted">Kéo vector, nhập ma trận và quan sát ảnh của không gian. Mọi phép biến đổi đều được chiếu bằng chính phép nhân ma trận.</p>
+        </div>
+        <div class="tabs" role="tablist">
+          <button class="active" data-tab="mod-2d" role="tab" aria-selected="true">Vector &amp; biến đổi 2D</button>
+          <button data-tab="mod-3d" role="tab" aria-selected="false">Thí nghiệm 3D</button>
+        </div>
+      </div>
+
+      <!-- ================= 2D ================= -->
+      <section id="mod-2d">
+        <div class="split">
+          <div class="card" style="overflow:hidden">
+            <div class="canvas-box canvas-h-480" style="border:0;border-radius:0">
+              <div class="stage-tag"><span class="badge badge-brand">u, v kéo được</span><span class="badge" id="det2Badge">det M = 1</span></div>
+              <canvas id="cv2"></canvas>
+              <div class="canvas-hint"><span>Kéo đầu mút vector để di chuyển · giữ Shift để bước nhỏ hơn</span></div>
+            </div>
+            <div class="card-pad" style="border-top:1px solid var(--line)">
+              <div class="grid cols-3 small" id="read2"></div>
+            </div>
+          </div>
+
+          <div class="grid" style="gap:18px">
+            <div class="card card-pad">
+              <h3 class="mb-16">Ma trận biến đổi 2×2</h3>
+              <div class="flex" style="gap:8px;align-items:center;margin-bottom:12px">
+                <label class="check"><input type="checkbox" id="apply2" checked> Áp dụng ma trận</label>
+                <label class="check" style="margin-left:auto"><input type="checkbox" id="area2" checked> Hiện diện tích |det|</label>
+              </div>
+              <div class="flex flex-wrap" style="gap:6px;margin-bottom:12px" id="mat2Inputs">
+                <input type="number" step="0.5" id="a2" value="1" aria-label="a" style="width:64px">
+                <input type="number" step="0.5" id="b2" value="0.5" aria-label="b" style="width:64px">
+                <input type="number" step="0.5" id="c2" value="0" aria-label="c" style="width:64px">
+                <input type="number" step="0.5" id="d2" value="1" aria-label="d" style="width:64px">
+              </div>
+              <div class="flex flex-wrap" style="gap:6px">
+                <button class="chip" data-preset2="rot">Xoay 90°</button>
+                <button class="chip" data-preset2="reflect">Phản xạ Ox</button>
+                <button class="chip" data-preset2="shear">Shear</button>
+                <button class="chip" data-preset2="proj">Chiếu (det = 0)</button>
+                <button class="chip" data-preset2="scale">Co giãn ×1.5</button>
+                <button class="chip" data-preset2="id">Đồng nhất</button>
+              </div>
+              <hr class="hr">
+              <div class="flex" style="gap:8px;flex-wrap:wrap">
+                <label class="check"><input type="checkbox" id="sum2" checked> Hiện u + v</label>
+                <label class="check"><input type="checkbox" id="scaled2" checked> Hiện 2·u</label>
+              </div>
+            </div>
+
+            <div class="card card-pad">
+              <h3 class="mb-8">Toạ độ vector</h3>
+              <div class="field-row">
+                <div class="field"><label for="ux">u<sub>x</sub></label><input type="number" step="0.5" id="ux" value="2.5"></div>
+                <div class="field"><label for="uy">u<sub>y</sub></label><input type="number" step="0.5" id="uy" value="1.5"></div>
+              </div>
+              <div class="field-row" style="margin-bottom:0">
+                <div class="field"><label for="vx">v<sub>x</sub></label><input type="number" step="0.5" id="vx" value="-1"></div>
+                <div class="field"><label for="vy">v<sub>y</sub></label><input type="number" step="0.5" id="vy" value="2"></div>
+              </div>
+              <div class="notice info mt-16 small">Quan sát: diện tích hình bình hành tô màu = |det M|. Khi det = 0, cả mặt phẳng bị ép về một đường thẳng — không thể hoàn tác.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 3D ================= -->
+      <section id="mod-3d" hidden>
+        <div class="split">
+          <div class="card" style="overflow:hidden">
+            <div class="canvas-box canvas-h-480" style="border:0;border-radius:0">
+              <div class="stage-tag">
+                <span class="badge badge-brand">det M = <span id="det3">1</span></span>
+                <span class="badge" id="rank3Badge">rank = 3</span>
+              </div>
+              <div class="stage-toolbar">
+                <button class="icon-btn" id="zIn3" aria-label="Phóng to">＋</button>
+                <button class="icon-btn" id="zOut3" aria-label="Thu nhỏ">－</button>
+                <button class="icon-btn" id="auto3" aria-label="Tự xoay">⟳</button>
+                <button class="icon-btn" id="reset3" aria-label="Đặt lại góc nhìn">⟲</button>
+              </div>
+              <canvas id="cv3"></canvas>
+              <div class="canvas-hint"><span>Kéo để xoay · cuộn để zoom</span><span>hộp bình hành = ảnh của khối đơn vị</span></div>
+            </div>
+            <div class="card-pad" style="border-top:1px solid var(--line)">
+              <div class="grid cols-3 small">
+                <div><span class="muted">Thể tích ×</span><br><b id="vol3">1.000</b></div>
+                <div><span class="muted">Hạng của M</span><br><b id="rank3">3</b></div>
+                <div><span class="muted">Khả nghịch</span><br><b id="inv3">Có</b></div>
+              </div>
+              <div class="notice mt-16 small" id="note3">det ≠ 0: ma trận khả nghịch, ánh xạ bảo toàn chiều và có thể nghịch đảo.</div>
+            </div>
+          </div>
+
+          <div class="grid" style="gap:18px">
+            <div class="card card-pad">
+              <div class="flex between mb-16">
+                <h3>Ma trận 3×3</h3>
+                <button class="btn btn-ghost btn-xs" id="id3">Đặt lại I</button>
+              </div>
+              <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:8px">
+                <input type="number" step="0.25" id="m00" value="1" aria-label="m11">
+                <input type="number" step="0.25" id="m01" value="0.45" aria-label="m12">
+                <input type="number" step="0.25" id="m02" value="0" aria-label="m13">
+                <input type="number" step="0.25" id="m10" value="0" aria-label="m21">
+                <input type="number" step="0.25" id="m11" value="0.8" aria-label="m22">
+                <input type="number" step="0.25" id="m12" value="0.25" aria-label="m23">
+                <input type="number" step="0.25" id="m20" value="0.3" aria-label="m31">
+                <input type="number" step="0.25" id="m21" value="0" aria-label="m32">
+                <input type="number" step="0.25" id="m22" value="1" aria-label="m33">
+              </div>
+              <div class="flex flex-wrap mt-16" style="gap:6px">
+                <button class="chip" data-preset3="rot">Xoay 45°</button>
+                <button class="chip" data-preset3="scale">Co giãn x2</button>
+                <button class="chip" data-preset3="shear">Shear</button>
+                <button class="chip" data-preset3="flat">Chiếu phẳng (det=0)</button>
+                <button class="chip" data-preset3="swap">Hoán vị trục (det&lt;0)</button>
+              </div>
+              <hr class="hr">
+              <div class="flex between mb-8">
+                <b class="small">Biến đổi dần từ I → M</b>
+                <span class="mono xs" id="tVal">100%</span>
+              </div>
+              <input type="range" id="t3" min="0" max="100" value="100" style="width:100%" aria-label="Mức biến đổi">
+              <div class="flex mt-16" style="gap:8px;flex-wrap:wrap">
+                <button class="btn btn-soft btn-sm" id="play3">▶ Phát</button>
+                <label class="check"><input type="checkbox" id="grid3" checked> Lưới</label>
+                <label class="check"><input type="checkbox" id="axes3" checked> Trục</label>
+                <label class="check"><input type="checkbox" id="box3" checked> Hộp det</label>
+                <label class="check"><input type="checkbox" id="cube3" checked> Khối ảnh</label>
+              </div>
+            </div>
+
+            <div class="card card-pad">
+              <h3 class="mb-8">Hệ toạ độ tuyến tính</h3>
+              <p class="muted small mb-8">Cột thứ j của M chính là ảnh của vector đơn vị e<sub>j</sub>. Ba cột này tạo thành hệ toạ độ mới.</p>
+              <div class="table-wrap" style="border:0">
+                <table class="tbl" style="min-width:0;font-size:13px">
+                  <thead><tr><th>Cột</th><th>Ảnh của</th><th>Toạ độ</th></tr></thead>
+                  <tbody id="colRows"></tbody>
+                </table>
+              </div>
+              <div class="notice info mt-16 small">Thay đổi ma trận và xoay bằng chuột: bạn đang thấy cách hệ trục e₁, e₂, e₃ bị “bẻ cong” thành hệ trục mới — chính là cách đồ hoạ 3D biến đổi vật thể.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Ứng dụng & bài tập -->
+      <section class="sec">
+        <div class="sec-head"><div><span class="eyebrow">Kết nối thực tế</span><h2>Ba ứng dụng của mô hình</h2></div></div>
+        <div class="grid cols-3">
+          <div class="card card-pad">
+            <div class="tile-ic mb-16">📐</div>
+            <h4>Định thức &amp; thể tích</h4>
+            <p class="muted small mt-8">Hộp bình hành trong tab 3D có thể tích = |det M|. Hãy thử preset “Chiếu phẳng”: det = 0, hộp bẹp thành mặt phẳng.</p>
+          </div>
+          <div class="card card-pad">
+            <div class="tile-ic acc mb-16">🎮</div>
+            <h4>Xoay &amp; camera trong game</h4>
+            <p class="muted small mt-8">Preset “Xoay 45°” là ma trận xoay quanh trục tung mà engine game dùng để quay nhân vật, luôn có det = 1.</p>
+          </div>
+          <div class="card card-pad">
+            <div class="tile-ic warn mb-16">🧮</div>
+            <h4>Suy biến &amp; mất thông tin</h4>
+            <p class="muted small mt-8">Khi rank &lt; 3, nhiều điểm khác nhau cho cùng một ảnh — ánh xạ không khả nghịch. Đây là gốc của “hệ vô số nghiệm”.</p>
+          </div>
+        </div>
+        <div class="card card-pad mt-24 flex between flex-wrap" style="gap:14px">
+          <div>
+            <b>Muốn luyện thêm?</b>
+            <p class="muted small">Bài tự luận về định thức, ánh xạ và ứng dụng đang chờ bạn — có câu mức khó kèm lời giải chi tiết.</p>
+          </div>
+          <div class="flex" style="gap:8px;flex-wrap:wrap">
+            <a class="btn btn-primary btn-sm" href="essay-practice.html">Luyện tự luận</a>
+            <a class="btn btn-ghost btn-sm" href="matrix-practice.html">Máy tính ma trận</a>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <div id="footer-root"></div>
+  <script src="js/data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/main.js?v=20261126-4"></script>
+  <script src="js/mascots.js"></script>
+  <script src="js/banner.js"></script>
+  <script src="js/sim2d.js"></script>
+  <script src="js/gl3d.js"></script>
+  <script>
+    (function () {
+      const $ = VS.$;
+      const fmt = (n) => (Math.round(n * 1000) / 1000).toString();
+      const num = (v, d = 0) => { const x = parseFloat(v); return Number.isFinite(x) ? x : d; };
+      const ranges = [document.getElementById("mod-2d"), document.getElementById("mod-3d")];
+      const tabBtns = VS.$$("[data-tab]");
+
+      function showTab(id) {
+        ranges.forEach((s) => (s.hidden = s.id !== id));
+        tabBtns.forEach((b) => {
+          const on = b.dataset.tab === id;
+          b.classList.toggle("active", on);
+          b.setAttribute("aria-selected", on ? "true" : "false");
+        });
+        if (id === "mod-3d") setTimeout(() => view3 && view3.fit(), 40);
+        if (id === "mod-2d") setTimeout(() => view2 && view2.redraw(), 40);
+      }
+      tabBtns.forEach((b) => b.addEventListener("click", () => { showTab(b.dataset.tab); history.replaceState(null, "", "#" + b.dataset.tab); }));
+      if (location.hash === "#mod-3d") showTab("mod-3d");
+
+      /* ================= 2D ================= */
+      const cv2 = $("#cv2");
+      let view2 = null;
+      const M2 = () => ({ a: num($("#a2").value), b: num($("#b2").value), c: num($("#c2").value), d: num($("#d2").value) });
+      const useM2 = () => $("#apply2").checked;
+
+      function refresh2() {
+        if (!view2) return;
+        const m = M2();
+        view2.setMatrix(useM2() ? m : null);
+        view2.setArea($("#area2").checked && useM2());
+        view2.setSum($("#sum2").checked);
+        view2.setScaled($("#scaled2").checked ? { id: "u", k: 2 } : null);
+        const det = m.a * m.d - m.b * m.c;
+        $("#det2Badge").textContent = "det M = " + fmt(det);
+        $("#det2Badge").className = "badge " + (Math.abs(det) < 1e-9 ? "badge-danger" : det < 0 ? "badge-warn" : "badge-ok");
+        const u = view2.get("u"), v = view2.get("v");
+        const sum = [u.x + v.x, u.y + v.y];
+        const dot = u.x * v.x + u.y * v.y;
+        const nu = Math.hypot(u.x, u.y), nv = Math.hypot(v.x, v.y);
+        $("#read2").innerHTML = `
+          <div><span class="muted">u =</span> <b>(${fmt(u.x)}, ${fmt(u.y)})</b><br><span class="muted">|u| = ${fmt(nu)}</span></div>
+          <div><span class="muted">v =</span> <b>(${fmt(v.x)}, ${fmt(v.y)})</b><br><span class="muted">|v| = ${fmt(nv)}</span></div>
+          <div><span class="muted">u + v =</span> <b>(${fmt(sum[0])}, ${fmt(sum[1])})</b><br><span class="muted">u·v = ${fmt(dot)}</span></div>`;
+      }
+
+      view2 = VS.SIM2.create(cv2, {
+        range: 5, showSum: true, showArea: true,
+        matrix: M2(),
+        vectors: [
+          { id: "u", x: 2.5, y: 1.5, color: "#0e9f8a", label: "u" },
+          { id: "v", x: -1, y: 2, color: "#4f46e5", label: "v" }
+        ],
+        onChange: (view) => {
+          const u = view.get("u"), v = view.get("v");
+          if (document.activeElement !== $("#ux")) $("#ux").value = Math.round(u.x * 100) / 100;
+          if (document.activeElement !== $("#uy")) $("#uy").value = Math.round(u.y * 100) / 100;
+          if (document.activeElement !== $("#vx")) $("#vx").value = Math.round(v.x * 100) / 100;
+          if (document.activeElement !== $("#vy")) $("#vy").value = Math.round(v.y * 100) / 100;
+          const sum = [u.x + v.x, u.y + v.y];
+          $("#read2").innerHTML = `
+            <div><span class="muted">u =</span> <b>(${fmt(u.x)}, ${fmt(u.y)})</b><br><span class="muted">|u| = ${fmt(Math.hypot(u.x, u.y))}</span></div>
+            <div><span class="muted">v =</span> <b>(${fmt(v.x)}, ${fmt(v.y)})</b><br><span class="muted">|v| = ${fmt(Math.hypot(v.x, v.y))}</span></div>
+            <div><span class="muted">u + v =</span> <b>(${fmt(sum[0])}, ${fmt(sum[1])})</b><br><span class="muted">u·v = ${fmt(u.x * v.x + u.y * v.y)}</span></div>`;
+        }
+      });
+
+      ["a2", "b2", "c2", "d2"].forEach((id) => $( "#" + id).addEventListener("input", refresh2));
+      ["apply2", "area2", "sum2", "scaled2"].forEach((id) => $( "#" + id).addEventListener("change", refresh2));
+      [["ux", "u", 0], ["uy", "u", 1], ["vx", "v", 0], ["vy", "v", 1]].forEach(([id, vid, axis]) => {
+        $( "#" + id).addEventListener("input", () => {
+          const vec = view2.get(vid);
+          const val = Math.max(-5, Math.min(5, num($( "#" + id).value)));
+          if (axis === 0) vec.x = val; else vec.y = val;
+          view2.redraw();
+        });
+      });
+      const PRESETS2 = {
+        rot: { a: 0, b: -1, c: 1, d: 0 },
+        reflect: { a: 1, b: 0, c: 0, d: -1 },
+        shear: { a: 1, b: 1, c: 0, d: 1 },
+        proj: { a: 1, b: 0, c: 0, d: 0 },
+        scale: { a: 1.5, b: 0, c: 0, d: 1.5 },
+        id: { a: 1, b: 0, c: 0, d: 1 }
+      };
+      VS.$$("[data-preset2]").forEach((b) => b.addEventListener("click", () => {
+        const p = PRESETS2[b.dataset.preset2];
+        $("#a2").value = p.a; $("#b2").value = p.b; $("#c2").value = p.c; $("#d2").value = p.d;
+        $("#apply2").checked = true;
+        refresh2();
+        VS.toast("Đã áp dụng preset ma trận 2D.");
+      }));
+      refresh2();
+
+      /* ================= 3D ================= */
+      const cv3 = $("#cv3");
+      const mIds = ["m00", "m01", "m02", "m10", "m11", "m12", "m20", "m21", "m22"];
+      const readM3 = () => [mIds.slice(0, 3).map((id) => num($( "#" + id).value)), mIds.slice(3, 6).map((id) => num($( "#" + id).value)), mIds.slice(6, 9).map((id) => num($( "#" + id).value))];
+      const setM3 = (m) => mIds.forEach((id, i) => (($( "#" + id).value = m[Math.floor(i / 3)][i % 3])));
+      let view3 = null;
+      let t = 1, playTimer = null;
+
+      function update3D() {
+        const M = readM3();
+        const det = VS.M3.det(M);
+        const rank = VS.M3.rank(M);
+        $("#det3").textContent = fmt(det);
+        $("#vol3").textContent = fmt(Math.abs(det));
+        $("#rank3").textContent = rank;
+        $("#rank3Badge").textContent = "rank = " + rank;
+        const invertible = Math.abs(det) > 1e-9;
+        $("#inv3").textContent = invertible ? "Có" : "Không";
+        $("#inv3").style.color = invertible ? "var(--ok)" : "var(--danger)";
+        const note = $("#note3");
+        if (!invertible) {
+          note.className = "notice warn mt-16 small";
+          note.innerHTML = rank === 2
+            ? "det = 0, rank = 2: toàn bộ không gian bị ép xuống một mặt phẳng. Ánh xạ không khả nghịch — thông tin bị mất."
+            : rank === 1
+              ? "det = 0, rank = 1: không gian bị ép xuống một đường thẳng."
+              : "det = 0, rank = 0: mọi vector đều bị đưa về gốc toạ độ.";
+        } else {
+          note.className = "notice mt-16 small";
+          note.innerHTML = `det ≠ 0 (det = ${fmt(det)}): khả nghịch, nghịch đảo tồn tại${det < 0 ? " — det âm nghĩa là ánh xạ đảo hướng không gian" : ""}.`;
+        }
+        const cols = VS.M3.columns(M);
+        $("#colRows").innerHTML = cols.map((c, i) =>
+          `<tr><td><b>c<sub>${i + 1}</sub></b></td><td class="mono">e<sub>${i + 1}</sub></td><td class="mono">(${fmt(c[0])}, ${fmt(c[1])}, ${fmt(c[2])})</td></tr>`
+        ).join("");
+        if (view3) { view3.invalidate(); }
+      }
+
+      if (cv3) {
+        view3 = VS.GL3D.create(cv3, { yaw: 0.62, pitch: 0.38, dist: 7.4 });
+        view3.scene = (ctx, v) => {
+          const M = readM3();
+          const c = v.colors();
+          const det = VS.M3.det(M);
+          if ($("#grid3").checked) v.drawGrid({ size: 2.5, step: 0.5 });
+          if ($("#axes3").checked) v.drawAxes({ size: 2.5 });
+          const cols = VS.M3.columns(M);
+          const colColors = ["#d95c5c", c.brand, "#4c6ef5"];
+          if ($("#box3").checked) {
+            v.drawParallelepiped(cols[0], cols[1], cols[2], {
+              color: Math.abs(det) < 1e-9 ? "217,45,32" : "14,159,138",
+              opacity: Math.abs(det) < 1e-9 ? 0.2 : 0.14
+            });
+          }
+          if ($("#cube3").checked) v.drawCube(M, { t, color: c.accent, faceOpacity: 0.05 });
+          cols.forEach((col, i) => v.drawArrow([0, 0, 0], col, { color: colColors[i], width: 2.6, label: "c" + "₁₂₃"[i] }));
+        };
+        update3D();
+
+        mIds.forEach((id) => $( "#" + id).addEventListener("input", update3D));
+        const PRESETS3 = {
+          rot: [[0.7071, 0, 0.7071], [0, 1, 0], [-0.7071, 0, 0.7071]],
+          scale: [[2, 0, 0], [0, 2, 0], [0, 0, 2]],
+          shear: [[1, 0.6, 0], [0, 1, 0], [0.4, 0, 1]],
+          flat: [[1, 0, 0], [0, 1, 0], [0, 0, 0]],
+          swap: [[0, 1, 0], [1, 0, 0], [0, 0, 1]]
+        };
+        VS.$$("[data-preset3]").forEach((b) => b.addEventListener("click", () => {
+          setM3(PRESETS3[b.dataset.preset3]);
+          $("#box3").checked = true;
+          update3D();
+        }));
+        $("#id3").addEventListener("click", () => { setM3([[1, 0, 0], [0, 1, 0], [0, 0, 1]]); update3D(); });
+        ["grid3", "axes3", "box3", "cube3"].forEach((id) => $( "#" + id).addEventListener("change", () => view3.invalidate()));
+        $("#t3").addEventListener("input", (e) => {
+          t = num(e.target.value, 100) / 100;
+          $("#tVal").textContent = e.target.value + "%";
+          view3.invalidate();
+        });
+        $("#play3").addEventListener("click", () => {
+          if (playTimer) { clearInterval(playTimer); playTimer = null; $("#play3").textContent = "▶ Phát"; return; }
+          $("#play3").textContent = "❚❚ Dừng";
+          t = 0;
+          $("#t3").value = 0;
+          playTimer = setInterval(() => {
+            t += 0.025;
+            if (t >= 1) { t = 1; clearInterval(playTimer); playTimer = null; $("#play3").textContent = "▶ Phát"; }
+            $("#t3").value = Math.round(t * 100);
+            $("#tVal").textContent = Math.round(t * 100) + "%";
+            view3.invalidate();
+          }, 40);
+        });
+        $("#zIn3").onclick = () => view3.zoomBy(0.85);
+        $("#zOut3").onclick = () => view3.zoomBy(1.18);
+        $("#reset3").onclick = () => { view3.reset(); view3.invalidate(); };
+        let autoOn = false;
+        $("#auto3").onclick = () => { autoOn = !autoOn; view3.setAuto(autoOn); $("#auto3").style.color = autoOn ? "var(--brand)" : ""; };
+        if (location.hash === "#mod-3d") setTimeout(() => view3.fit(), 60);
+      }
+    })();
+  </script>
+</body>
+</html>

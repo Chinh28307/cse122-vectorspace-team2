@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Soạn bài giảng · VectorSpace</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230e9f8a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css?v=20261126-5">
+  <style>
+    .le-split > :first-child { grid-column: span 4; }
+    .le-split > :last-child { grid-column: span 8; }
+    .le-left { position: sticky; top: 84px; }
+    @media (max-width: 900px) { .le-split > :nth-child(n) { grid-column: 1 / -1; } .le-left { position: static; } }
+    .lesson-item { display: block; width: 100%; text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; margin-bottom: 6px; }
+    .lesson-item:hover { border-color: var(--brand); }
+    .lesson-item.active { border-color: var(--brand); background: var(--brand-soft); }
+    .lesson-item b { display: block; font-size: 13.5px; margin-bottom: 3px; }
+    .lesson-item .meta { font-size: 11.5px; color: var(--muted); display: flex; gap: 6px; flex-wrap: wrap; }
+    .chapter-label { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 12px 0 6px; }
+    .lesson-body h3 { margin: 18px 0 8px; font-size: 17px; }
+    .lesson-body p { margin: 8px 0; color: var(--muted); line-height: 1.75; }
+    .lesson-body ul, .lesson-body ol { padding-left: 20px; color: var(--muted); line-height: 1.8; margin: 8px 0; }
+    .lesson-body .formula { font-family: var(--mono); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin: 10px 0; white-space: pre-wrap; }
+  </style>
+</head>
+<body data-auth="teacher,admin">
+  <a class="skip-link" href="#main">Bỏ qua điều hướng</a>
+  <div id="header-root"></div>
+
+  <main id="main">
+    <section class="container" style="padding-top:34px;padding-bottom:50px">
+      <div class="sec-head">
+        <div>
+          <span class="eyebrow">Giảng viên</span>
+          <h1 style="font-size:clamp(26px,3.6vw,38px);letter-spacing:-.02em">Soạn bài giảng</h1>
+          <p class="muted">Tạo và chỉnh sửa bài giảng, nhúng mô phỏng 3D, xuất bản khi sẵn sàng.</p>
+        </div>
+        <div class="flex" style="gap:8px;flex-wrap:wrap">
+          <span class="badge badge-info" id="lCount">0 bài</span>
+          <button class="btn btn-primary btn-sm" id="newLesson">+ Bài giảng mới</button>
+        </div>
+      </div>
+
+      <div class="split le-split">
+        <div class="card card-pad le-left" style="max-height:76vh;overflow:auto">
+          <div class="flex between mb-8"><h4>Danh sách bài</h4><span class="xs muted" id="pubCount"></span></div>
+          <div id="lessonList"></div>
+        </div>
+
+        <div class="card card-pad" id="editor">
+          <div class="empty"><p class="small muted">Chọn một bài giảng bên trái hoặc tạo bài mới.</p></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="footer-root"></div>
+  <script src="js/data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/main.js?v=20261126-4"></script>
+  <script src="js/mascots.js"></script>
+  <script src="js/banner.js"></script>
+  <script>
+    (function () {
+      const $ = VS.$;
+      const db = VS.db();
+      const courseId = 1;
+      const chapters = db.chapters.filter(c => c.courseId === courseId).sort((a, b) => a.order - b.order);
+      const lessonsOfCourse = () => db.lessons.filter(l => l.courseId === courseId);
+      let selected = null; // id | "new"
+
+      function renderList() {
+        const lessons = lessonsOfCourse();
+        $("#lCount").textContent = lessons.length + " bài";
+        $("#pubCount").textContent = lessons.filter(l => l.status === "published").length + " đã xuất bản";
+        let html = "";
+        chapters.forEach(ch => {
+          const inCh = lessons.filter(l => l.chapterId === ch.id).sort((a, b) => a.order - b.order);
+          html += `<div class="chapter-label">${VS.esc(ch.title)}</div>`;
+          html += inCh.length
+            ? inCh.map(l => `<button class="lesson-item ${selected === l.id ? "active" : ""}" data-id="${l.id}">
+                <b>${VS.esc(l.title)}</b>
+                <div class="meta">${l.status === "published" ? '<span class="badge badge-ok">Đã xuất bản</span>' : '<span class="badge badge-warn">Nháp</span>'}${l.hasSim ? '<span class="badge badge-accent">Mô phỏng</span>' : ""}<span>${l.duration}′</span></div>
+              </button>`).join("")
+            : `<p class="xs muted" style="margin:0 0 8px">Chưa có bài trong chương.</p>`;
+        });
+        const unassigned = lessons.filter(l => !chapters.some(c => c.id === l.chapterId));
+        if (unassigned.length) {
+          html += `<div class="chapter-label">Khác</div>` + unassigned.map(l => `<button class="lesson-item ${selected === l.id ? "active" : ""}" data-id="${l.id}"><b>${VS.esc(l.title)}</b><div class="meta">${VS.badge(l.status)}</div></button>`).join("");
+        }
+        $("#lessonList").innerHTML = html;
+      }
+
+      function blank() {
+        return { id: null, courseId, chapterId: chapters[0] ? chapters[0].id : null, title: "", summary: "", objectives: [], content: "", duration: 25, status: "draft", hasSim: false, order: 99 };
+      }
+
+      function renderEditor() {
+        const isNew = selected === "new";
+        const l = isNew ? blank() : db.lessons.find(x => x.id === selected);
+        if (!l) return;
+        const linked = db.assignments.filter(a => a.lessonId === l.id).length;
+        $("#editor").innerHTML = `
+          <div class="flex between mb-16" style="gap:8px;flex-wrap:wrap">
+            <div>
+              <h3>${isNew ? "Bài giảng mới" : "Chỉnh sửa bài giảng"}</h3>
+              <p class="xs muted" style="margin-top:2px">${isNew ? "Bài mới được lưu ở trạng thái nháp." : `Mã #${l.id} · ${linked} bài tập liên kết`}</p>
+            </div>
+            <div class="flex" style="gap:6px">${isNew ? '<span class="badge badge-warn">Chưa lưu</span>' : VS.badge(l.status)}</div>
+          </div>
+          <form id="lessonForm" novalidate>
+            <div class="field"><label for="lTitle">Tiêu đề bài giảng</label><input type="text" id="lTitle" value="${VS.esc(l.title)}" placeholder="Ví dụ: Tích vô hướng và hình chiếu"><div class="err"></div></div>
+            <div class="field-row">
+              <div class="field"><label for="lChapter">Chương</label><select id="lChapter">${chapters.map(c => `<option value="${c.id}" ${c.id === l.chapterId ? "selected" : ""}>${VS.esc(c.title)}</option>`).join("")}</select><div class="err"></div></div>
+              <div class="field"><label for="lDuration">Thời lượng (phút)</label><input type="number" id="lDuration" min="5" max="180" value="${l.duration}"><div class="err"></div></div>
+            </div>
+            <div class="field"><label for="lSummary">Tóm tắt</label><textarea id="lSummary" rows="2" placeholder="1–2 câu mô tả nội dung chính…">${VS.esc(l.summary || "")}</textarea><div class="err"></div></div>
+            <div class="field"><label for="lObjectives">Mục tiêu học tập (mỗi dòng một mục)</label><textarea id="lObjectives" rows="3" placeholder="Nhận biết…&#10;Tính được…">${VS.esc((l.objectives || []).join("\n"))}</textarea><div class="err"></div></div>
+            <div class="field"><label for="lContent">Nội dung (HTML cơ bản: h3, p, ul, .formula, .notice)</label><textarea id="lContent" rows="10" style="font-family:var(--mono);font-size:12.5px">${VS.esc(l.content || "")}</textarea><div class="err"></div></div>
+            <div class="field-row">
+              <div class="field"><label for="lStatus">Trạng thái</label><select id="lStatus"><option value="draft" ${l.status === "draft" ? "selected" : ""}>Bản nháp</option><option value="published" ${l.status === "published" ? "selected" : ""}>Xuất bản</option></select></div>
+              <div class="field" style="justify-content:flex-end"><label class="check" style="margin-top:26px"><input type="checkbox" id="lSim" ${l.hasSim ? "checked" : ""}> Nhúng mô phỏng ma trận 2D/3D</label></div>
+            </div>
+            <div class="flex mt-8" style="gap:8px;flex-wrap:wrap">
+              <button class="btn btn-primary btn-sm" type="submit">Lưu bài giảng</button>
+              <button class="btn btn-soft btn-sm" type="button" id="publishBtn">${l.status === "published" ? "Chuyển về nháp" : "Xuất bản ngay"}</button>
+              <button class="btn btn-ghost btn-sm" type="button" id="previewBtn">Xem trước</button>
+              ${!isNew ? `<a class="btn btn-ghost btn-sm" href="lesson-view.html?id=${l.id}">Mở trang học</a>` : ""}
+              ${!isNew ? `<button class="btn btn-ghost btn-sm" type="button" id="delBtn" style="color:var(--danger);margin-left:auto">Xoá bài</button>` : ""}
+            </div>
+            <div id="previewBox" class="mt-16" hidden>
+              <div class="notice info mb-8">Xem trước nội dung (chưa lưu thay đổi).</div>
+              <div class="lesson-body" id="previewBody"></div>
+            </div>
+          </form>`;
+
+        $("#lessonForm").addEventListener("submit", (e) => { e.preventDefault(); save(l); });
+        $("#publishBtn").onclick = () => {
+          const cur = $("#lStatus").value;
+          $("#lStatus").value = cur === "published" ? "draft" : "published";
+          save(l);
+        };
+        $("#delBtn").onclick = () => {
+          if (!confirm(`Xoá bài giảng “${l.title}”? Hành động không thể hoàn tác.`)) return;
+          db.lessons = db.lessons.filter(x => x.id !== l.id);
+          VS.save();
+          selected = null;
+          renderList();
+          $("#editor").innerHTML = `<div class="empty"><div class="empty-ic">${VS.icon("check", 22)}</div><h3>Đã xoá bài giảng</h3><p>Chọn bài khác hoặc tạo bài mới.</p></div>`;
+          VS.toast("Đã xoá bài giảng.");
+        };
+        $("#previewBtn").onclick = () => {
+          const box = $("#previewBox");
+          box.hidden = !box.hidden;
+          if (!box.hidden) $("#previewBody").innerHTML = $("#lContent").value || "<p>Chưa có nội dung.</p>";
+        };
+      }
+
+      function save(l) {
+        const title = $("#lTitle"), duration = $("#lDuration"), summary = $("#lSummary"), content = $("#lContent");
+        let ok = true;
+        const err = (el, msg) => { const f = el.closest(".field"); f.classList.toggle("invalid", !!msg); const e = f.querySelector(".err"); if (e) e.textContent = msg || ""; };
+        err(title, title.value.trim().length < 5 ? "Tiêu đề cần ít nhất 5 ký tự." : ""); if (title.value.trim().length < 5) ok = false;
+        const dur = Number(duration.value);
+        err(duration, !(dur >= 5 && dur <= 180) ? "Thời lượng từ 5 đến 180 phút." : ""); if (!(dur >= 5 && dur <= 180)) ok = false;
+        err(summary, summary.value.trim().length < 10 ? "Tóm tắt cần ít nhất 10 ký tự." : ""); if (summary.value.trim().length < 10) ok = false;
+        const status = $("#lStatus").value;
+        err(content, status === "published" && content.value.trim().length < 40 ? "Bài xuất bản cần nội dung (ít nhất 40 ký tự)." : ""); if (status === "published" && content.value.trim().length < 40) ok = false;
+        if (!ok) return;
+
+        const payload = {
+          title: title.value.trim(), chapterId: Number($("#lChapter").value), duration: dur,
+          summary: summary.value.trim(), objectives: $("#lObjectives").value.split("\n").map(s => s.trim()).filter(Boolean),
+          content: content.value.trim(), status, hasSim: $("#lSim").checked
+        };
+        if (l.id == null) {
+          const id = VS.uid("lessons");
+          db.lessons.push(Object.assign({ id, courseId, order: Math.max(0, ...lessonsOfCourse().filter(x => x.chapterId === payload.chapterId).map(x => x.order)) + 1 }, payload));
+          selected = id;
+        } else {
+          Object.assign(l, payload);
+        }
+        VS.save();
+        renderList();
+        renderEditor();
+        VS.toast(status === "published" ? "Đã lưu và xuất bản bài giảng." : "Đã lưu bài giảng (nháp).");
+      }
+
+      $("#lessonList").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-id]");
+        if (!b) return;
+        selected = Number(b.dataset.id);
+        renderList(); renderEditor();
+      });
+      $("#newLesson").onclick = () => { selected = "new"; renderList(); renderEditor(); $("#lTitle").focus(); };
+
+      renderList();
+    })();
+  </script>
+</body>
+</html>

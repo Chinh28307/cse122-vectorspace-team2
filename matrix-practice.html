@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Studio ma trận & bài tập nâng cao · VectorSpace</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'/%3E">
+  <link rel="stylesheet" href="css/style.css?v=20261126-5">
+  <style>
+    .practice-hero { position: relative; display: grid; grid-template-columns: 1.35fr .65fr; gap: 28px; align-items: center; overflow: hidden; margin-bottom: 18px; padding: 30px 32px; border: 1px solid color-mix(in srgb, var(--brand) 22%, var(--line)); border-radius: 24px; background: linear-gradient(125deg, var(--surface) 0%, var(--brand-soft) 58%, var(--accent-soft) 100%); box-shadow: var(--shadow); }
+    .practice-hero::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .32; background-image: radial-gradient(var(--brand) 1px, transparent 1px); background-size: 16px 16px; mask-image: linear-gradient(90deg, transparent, #000 70%, transparent); }
+    .practice-hero > * { position: relative; z-index: 1; }
+    .practice-hero h1 { max-width: 720px; font-size: clamp(28px, 4vw, 44px); line-height: 1.13; letter-spacing: -.04em; }
+    .practice-hero h1 span { color: var(--brand-2); }
+    body.dark .practice-hero h1 span { color: var(--brand); }
+    .practice-hero p { max-width: 670px; margin-top: 12px; color: var(--muted); }
+    .practice-hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+    .hero-matrix-art { position: relative; display: grid; place-items: center; min-height: 190px; }
+    .hero-matrix-card { width: 210px; padding: 18px; border: 1px solid color-mix(in srgb, var(--brand) 28%, var(--line)); border-radius: 18px; background: color-mix(in srgb, var(--surface) 88%, transparent); box-shadow: 0 18px 40px color-mix(in srgb, var(--brand) 14%, transparent); transform: rotate(-4deg); backdrop-filter: blur(8px); }
+    .hero-matrix-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+    .hero-matrix-grid span { display: grid; place-items: center; height: 38px; border-radius: 9px; background: var(--surface-2); font-family: var(--mono); font-size: 15px; font-weight: 600; }
+    .hero-matrix-grid span:nth-child(3n + 1) { color: var(--brand-2); background: var(--brand-soft); }
+    .hero-matrix-badge { position: absolute; right: 0; bottom: 6px; display: flex; align-items: center; gap: 8px; padding: 10px 13px; border-radius: 12px; background: var(--ink); color: var(--surface); box-shadow: var(--shadow-sm); font-family: var(--mono); font-size: 12px; }
+    .hero-matrix-badge i { width: 8px; height: 8px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand) 20%, transparent); }
+    .practice-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
+    .practice-stat { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow-sm); }
+    .practice-stat-icon { display: grid; place-items: center; flex: 0 0 38px; height: 38px; border-radius: 11px; background: var(--brand-soft); color: var(--brand-2); }
+    .practice-stat:nth-child(2) .practice-stat-icon { background: var(--accent-soft); color: var(--accent); }
+    .practice-stat:nth-child(3) .practice-stat-icon { background: var(--warn-soft); color: var(--warn); }
+    .practice-stat:nth-child(4) .practice-stat-icon { background: var(--pink-soft); color: var(--pink); }
+    .practice-stat b { display: block; font-family: var(--font-heading); font-size: 19px; line-height: 1.1; }
+    .practice-stat span { display: block; margin-top: 3px; color: var(--muted); font-size: 11.5px; }
+    .mp-split > :first-child { grid-column: span 4; }
+    .mp-split > :last-child { grid-column: span 8; }
+    .mp-left { position: sticky; top: 84px; }
+    .calculator-card { border-top: 3px solid var(--brand); }
+    .calculator-heading { display: flex; align-items: center; gap: 10px; }
+    .calculator-heading .tile-ic { width: 38px; height: 38px; margin: 0; }
+    .mat-inputs { display: grid; gap: 7px; }
+    .mat-inputs input { text-align: center; padding: 8px 4px; font-family: var(--mono); font-size: 13.5px; }
+    .b-col input { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); background: var(--accent-soft); color: var(--ink); }
+    .stepper .step-view .step { display: block; }
+    .stepper .step-view .step[hidden] { display: none; }
+    .result-card { overflow: hidden; border-top: 3px solid var(--accent); }
+    .result-card .tabs { overflow-x: auto; padding-bottom: 2px; }
+    .result-card .tabs button { white-space: nowrap; }
+    .problem-context { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 16px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--brand) 25%, var(--line)); border-radius: 12px; background: var(--brand-soft); color: var(--brand-2); }
+    body.dark .problem-context { color: var(--brand); }
+    .problem-context b { display: block; font-size: 13px; }
+    .problem-context span { display: block; margin-top: 2px; color: var(--muted); font-size: 11.5px; }
+    .problem-section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin: 4px 0 14px; }
+    .problem-section-head h2 { font-size: 24px; letter-spacing: -.03em; }
+    .problem-tools { display: grid; grid-template-columns: minmax(180px, 1fr) 170px auto; gap: 10px; align-items: end; margin-bottom: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+    .problem-tools .field { margin: 0; }
+    .problem-tools input, .problem-tools select { width: 100%; }
+    .difficulty-filter { display: flex; flex-wrap: wrap; gap: 5px; min-height: 42px; align-items: center; }
+    .filter-chip { padding: 7px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--muted); font-size: 11.5px; font-weight: 700; cursor: pointer; }
+    .filter-chip:hover { background: var(--surface-2); }
+    .filter-chip.active { border-color: var(--brand); background: var(--brand); color: #fff; }
+    .problem-summary { display: flex; justify-content: space-between; gap: 10px; margin: 0 2px 12px; color: var(--muted); font-size: 11.5px; }
+    .problem-card { position: relative; display: flex; flex-direction: column; min-height: 100%; overflow: hidden; padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-sm); transition: transform .18s, border-color .18s, box-shadow .18s; }
+    .problem-card::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--brand); opacity: .8; }
+    .problem-card.topic-rank::before { background: var(--accent); }
+    .problem-card.topic-inv::before { background: var(--pink); }
+    .problem-card.topic-solve::before { background: var(--warn); }
+    .problem-card:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--brand) 28%, var(--line)); box-shadow: var(--shadow); }
+    .problem-card.solved { border-color: color-mix(in srgb, var(--brand) 48%, var(--line)); }
+    .problem-card-top { display: flex; align-items: flex-start; gap: 10px; }
+    .problem-number { display: grid; place-items: center; flex: 0 0 34px; height: 34px; border-radius: 10px; background: var(--surface-2); color: var(--muted); font-family: var(--mono); font-size: 12px; font-weight: 700; }
+    .problem-card.solved .problem-number { background: var(--brand-soft); color: var(--brand-2); }
+    .problem-card-meta { flex: 1; min-width: 0; }
+    .problem-topic { display: block; margin-bottom: 5px; color: var(--brand-2); font-size: 10.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+    body.dark .problem-topic { color: var(--brand); }
+    .problem-mark { display: grid; place-items: center; flex: 0 0 30px; height: 30px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--muted); cursor: pointer; }
+    .problem-mark[aria-pressed="true"] { border-color: var(--brand); background: var(--brand); color: #fff; }
+    .problem-card h3 { margin-top: 14px; font-size: 16px; line-height: 1.35; }
+    .problem-prompt { flex: 1; margin-top: 8px; color: var(--muted); font-family: var(--mono); font-size: 12px; line-height: 1.75; white-space: pre-line; }
+    .problem-details { margin-top: 8px; border-top: 1px dashed var(--line); }
+    .problem-details summary { padding: 9px 0 2px; color: var(--brand-2); font-size: 12px; font-weight: 700; cursor: pointer; }
+    body.dark .problem-details summary { color: var(--brand); }
+    .problem-details p { margin-top: 6px; color: var(--muted); font-size: 12px; line-height: 1.7; }
+    .problem-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 14px; }
+    .problem-size { color: var(--muted); font-family: var(--mono); font-size: 10.5px; }
+    .game-callout { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 20px; overflow: hidden; margin-top: 20px; padding: 22px 24px; border-radius: 18px; background: linear-gradient(120deg, var(--ink), color-mix(in srgb, var(--ink) 72%, var(--accent))); color: #fff; box-shadow: var(--shadow); }
+    .game-callout::after { content: ""; position: absolute; width: 180px; height: 180px; right: -50px; top: -80px; border: 24px solid rgba(255,255,255,.08); border-radius: 50%; }
+    .game-callout > * { position: relative; z-index: 1; }
+    .game-callout h3 { font-size: 20px; }
+    .game-callout p { max-width: 570px; margin-top: 5px; color: rgba(255,255,255,.72); font-size: 12.5px; }
+    .game-callout .btn { flex: 0 0 auto; border-color: rgba(255,255,255,.22); background: #fff; color: var(--ink); }
+    @media (max-width: 1080px) { .problem-tools { grid-template-columns: 1fr 160px; } .difficulty-filter { grid-column: 1 / -1; } }
+    @media (max-width: 900px) {
+      .practice-hero { grid-template-columns: 1fr; }
+      .hero-matrix-art { display: none; }
+      .mp-split > :nth-child(n) { grid-column: 1 / -1; }
+      .mp-left { position: static; }
+      .practice-stats { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 620px) {
+      .practice-hero { padding: 24px 20px; border-radius: 18px; }
+      .practice-stats { gap: 8px; }
+      .practice-stat { padding: 11px; gap: 8px; }
+      .practice-stat-icon { flex-basis: 32px; height: 32px; }
+      .practice-stat b { font-size: 16px; }
+      .practice-stat span { font-size: 10px; }
+      .problem-tools { grid-template-columns: 1fr; }
+      .difficulty-filter { grid-column: auto; }
+      .game-callout { align-items: flex-start; flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) { .problem-card, .problem-card:hover { transform: none; transition: none; } }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Bỏ qua điều hướng</a>
+  <div id="header-root"></div>
+
+  <main id="main">
+    <section class="container" style="padding-top:30px">
+      <div class="practice-hero">
+        <div>
+          <span class="eyebrow">Học theo dự án</span>
+          <h1>Studio ma trận <span>từng bước</span></h1>
+          <p>Tự tính trước, nạp bài vào máy tính rồi so sánh từng phép biến đổi. Ngân hàng 24 bài tập đi từ nền tảng đến hệ 4 ẩn và ma trận suy biến.</p>
+          <div class="practice-hero-actions">
+            <a class="btn btn-primary btn-sm" href="#problemList">Khám phá bài tập</a>
+            <a class="btn btn-ghost btn-sm" href="puzzle-tower.html">Chơi Tháp giải đố</a>
+          </div>
+        </div>
+        <div class="hero-matrix-art" aria-hidden="true">
+          <div class="hero-matrix-card">
+            <div class="hero-matrix-grid"><span>1</span><span>2</span><span>0</span><span>0</span><span>1</span><span>−1</span><span>2</span><span>1</span><span>3</span></div>
+          </div>
+          <div class="hero-matrix-badge"><i></i> rank(A) = 3</div>
+        </div>
+      </div>
+
+      <div class="practice-stats">
+        <div class="practice-stat"><span class="practice-stat-icon" data-icon="book"></span><div><b>24</b><span>bài tập chọn lọc</span></div></div>
+        <div class="practice-stat"><span class="practice-stat-icon" data-icon="layers"></span><div><b>4</b><span>chủ đề ma trận</span></div></div>
+        <div class="practice-stat"><span class="practice-stat-icon" data-icon="flag"></span><div><b>4</b><span>mức độ khó</span></div></div>
+        <div class="practice-stat"><span class="practice-stat-icon" data-icon="check"></span><div><b id="solvedStat">0/24</b><span>đã đánh dấu luyện</span></div></div>
+      </div>
+
+      <div class="split mp-split">
+        <div class="grid mp-left" style="gap:18px;align-content:start">
+          <div class="card card-pad calculator-card">
+            <div class="calculator-heading mb-16">
+              <span class="tile-ic" data-icon="calc"></span>
+              <div><h3 style="font-size:18px">Nhập ma trận</h3><p class="xs muted">Tính chính xác bằng số hữu tỉ</p></div>
+              <span class="badge" id="sizeBadge" style="margin-left:auto">3×3</span>
+            </div>
+            <div class="field-row" style="margin-bottom:12px">
+              <div class="field" style="margin:0"><label for="rows">Số dòng</label>
+                <select id="rows"><option>2</option><option selected>3</option><option>4</option></select></div>
+              <div class="field" style="margin:0"><label for="cols">Số cột</label>
+                <select id="cols"><option>2</option><option selected>3</option><option>4</option></select></div>
+            </div>
+            <div id="gridHost" aria-live="polite"></div>
+            <label class="check mt-16"><input type="checkbox" id="withB"> Kèm cột b (giải hệ Ax = b)</label>
+            <div id="bHost" class="mt-8" hidden></div>
+            <div class="flex mt-16" style="gap:8px;flex-wrap:wrap">
+              <button class="btn btn-primary btn-sm" id="calcBtn">Tính toán</button>
+              <button class="btn btn-ghost btn-sm" id="exampleBtn">Ví dụ</button>
+              <button class="btn btn-ghost btn-sm" id="clearBtn">Xoá</button>
+            </div>
+            <div class="notice danger mt-16 small" id="inpErr" hidden></div>
+            <p class="xs muted mt-16">Nhập phân số như <span class="mono">1/3</span>. Dùng các nút ◀ ▶ ở kết quả để xem thuật toán diễn ra từng bước.</p>
+          </div>
+          <div class="card card-pad">
+            <h4 class="mb-8">Cách hoạt động?</h4>
+            <p class="xs muted">Phép khử dùng 3 biến đổi sơ cấp trên dòng. Hạng là số dòng khác 0 của dạng bậc thang; định thức là tích đường chéo sau khử, có đổi dấu khi hoán vị dòng. Ma trận khả nghịch khi và chỉ khi det ≠ 0.</p>
+          </div>
+        </div>
+
+        <div class="grid" style="gap:18px">
+          <div class="card card-pad result-card">
+            <div class="tabs mb-16" id="opTabs">
+              <button class="active" data-op="gauss">Khử Gauss &amp; hạng</button>
+              <button data-op="det">Định thức</button>
+              <button data-op="inv">Nghịch đảo</button>
+              <button data-op="solve">Giải hệ Ax = b</button>
+            </div>
+            <div id="problemContext" class="problem-context" hidden></div>
+            <div id="opPanel" aria-live="polite">
+              <div class="empty"><div class="empty-ic">∑</div><h3>Chưa có kết quả</h3><p>Nhập ma trận bên trái rồi bấm <b>Tính toán</b>.</p></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="problem-section-head">
+              <div><span class="eyebrow" style="margin-bottom:8px">Luyện tập chuyên sâu</span><h2>Bài tập nâng cao</h2><p class="muted small">Tự tính trước, mở gợi ý khi cần rồi đối chiếu lời giải.</p></div>
+              <span class="badge badge-brand" id="problemCount">24 bài</span>
+            </div>
+            <div class="problem-tools">
+              <div class="field"><label for="problemSearch">Tìm bài tập</label><input type="search" id="problemSearch" placeholder="Ví dụ: nghịch đảo, hạng, vô nghiệm…"></div>
+              <div class="field"><label for="topicFilter">Chủ đề</label><select id="topicFilter"><option value="all">Tất cả chủ đề</option><option value="det">Định thức</option><option value="rank">Hạng ma trận</option><option value="inv">Nghịch đảo</option><option value="solve">Hệ phương trình</option></select></div>
+              <div class="difficulty-filter" id="diffFilters" role="group" aria-label="Lọc theo độ khó">
+                <button class="filter-chip active" data-diff="all">Tất cả</button>
+                <button class="filter-chip" data-diff="de">Dễ</button>
+                <button class="filter-chip" data-diff="trung_binh">Trung bình</button>
+                <button class="filter-chip" data-diff="kho">Khó</button>
+              </div>
+            </div>
+            <div class="problem-summary"><span id="problemSummary">Đang hiển thị 24 bài tập</span><button class="btn btn-ghost btn-xs" id="resetFilters">Đặt lại bộ lọc</button></div>
+            <div class="grid auto-2" id="problemList"></div>
+          </div>
+
+          <div class="game-callout">
+            <div><span class="badge badge-accent" style="margin-bottom:9px">Chế độ chơi</span><h3>Leo Tháp Đại số — đúng câu trả lời, mở tầng mới</h3><p>10 tầng thử thách, gợi ý có chi phí sao và phần thưởng cho chuỗi trả lời đúng. Tiến độ được lưu ngay trên trình duyệt.</p></div>
+            <a class="btn btn-sm" href="puzzle-tower.html">Bắt đầu leo tầng →</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="footer-root"></div>
+  <script src="js/data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/main.js?v=20261126-4"></script>
+  <script src="js/mascots.js"></script>
+  <script src="js/banner.js"></script>
+  <script src="js/matrix.js"></script>
+  <script>
+    (function () {
+      const $ = VS.$;
+      const F = VS.M.F;
+      const state = { rows: 3, cols: 3, values: {}, bValues: {}, last: null, op: "gauss" };
+      const EX = { rows: [[1, 2, 3], [2, 5, 3], [1, 0, 8]], b: [4, 11, 9] };
+      const TOPIC = { det: "Định thức", rank: "Hạng ma trận", inv: "Nghịch đảo", solve: "Hệ phương trình" };
+      const problems = [
+        { title: "Định thức cấp 2", topic: "det", diff: "de", prompt: "Tính det [[1, 2], [3, 4]].", rows: [[1, 2], [3, 4]], op: "det", hint: "Với ma trận 2×2, dùng det = ad − bc.", solution: "det = 1·4 − 2·3 = 4 − 6 = −2." },
+        { title: "Định thức chứa phân số", topic: "det", diff: "trung_binh", prompt: "Tính det [[1/2, 1], [2, −3]].", rows: [["1/2", 1], [2, -3]], op: "det", hint: "Giữ nguyên phân số và tính ad − bc.", solution: "det = (1/2)(−3) − 1·2 = −3/2 − 2 = −7/2." },
+        { title: "Định thức cấp 3", topic: "det", diff: "trung_binh", prompt: "Tính det [[2, 1, 0], [1, 3, 1], [0, 1, 2]].", rows: [[2, 1, 0], [1, 3, 1], [0, 1, 2]], op: "det", hint: "Khai triển theo dòng đầu tiên.", solution: "det = 2(6−1) − 1(2−0) = 10 − 2 = 8." },
+        { title: "Hoán vị dòng và dấu định thức", topic: "det", diff: "trung_binh", prompt: "Tính det [[0, 1, 0], [1, 0, 0], [0, 0, 2]].", rows: [[0, 1, 0], [1, 0, 0], [0, 0, 2]], op: "det", hint: "Đổi hai dòng đầu để nhận ma trận chéo; mỗi lần đổi dòng làm đổi dấu.", solution: "Sau một lần đổi dòng, ma trận chéo có tích 1·1·2 = 2. Vì đổi dòng một lần nên det ban đầu = −2." },
+        { title: "Ma trận suy biến", topic: "det", diff: "de", prompt: "Tính det [[1, 2, 3], [2, 4, 6], [1, 0, 1]].", rows: [[1, 2, 3], [2, 4, 6], [1, 0, 1]], op: "det", hint: "Dòng 2 bằng 2 lần dòng 1.", solution: "Hai dòng tỉ lệ nên det = 0. Ma trận suy biến và không khả nghịch." },
+        { title: "Định thức cấp 4", topic: "det", diff: "kho", prompt: "Tính det [[2, 1, 0, 0], [0, 3, 1, 0], [0, 0, −1, 2], [0, 0, 0, 4]].", rows: [[2, 1, 0, 0], [0, 3, 1, 0], [0, 0, -1, 2], [0, 0, 0, 4]], op: "det", hint: "Đây là ma trận tam giác trên; chỉ nhân các phần tử trên đường chéo.", solution: "det = 2·3·(−1)·4 = −24." },
+        { title: "Hạng của ma trận có dòng phụ thuộc", topic: "rank", diff: "trung_binh", prompt: "Tìm hạng của [[1, 2, 3], [2, 4, 6], [0, 1, 1]].", rows: [[1, 2, 3], [2, 4, 6], [0, 1, 1]], op: "gauss", hint: "Khử R2 − 2R1 rồi đếm số dòng khác 0.", solution: "R2 triệt tiêu; còn hai dòng độc lập nên rank = 2." },
+        { title: "Ma trận chữ nhật 3×4", topic: "rank", diff: "trung_binh", prompt: "Tìm hạng của [[1, 2, 0, 1], [0, 1, 1, 0], [0, 0, 1, 2]].", rows: [[1, 2, 0, 1], [0, 1, 1, 0], [0, 0, 1, 2]], op: "gauss", hint: "Ma trận đã ở dạng bậc thang với ba phần tử trụ.", solution: "Có ba phần tử trụ tại cột 1, 2, 3 nên rank = 3." },
+        { title: "Hạng ma trận 4×4", topic: "rank", diff: "kho", prompt: "Tìm hạng của [[1, 2, 3, 4], [2, 4, 6, 8], [0, 1, 1, 1], [1, 0, 0, 1]].", rows: [[1, 2, 3, 4], [2, 4, 6, 8], [0, 1, 1, 1], [1, 0, 0, 1]], op: "gauss", hint: "Loại bỏ dòng 2 vì nó là bội của dòng 1, rồi kiểm tra ba dòng còn lại.", solution: "Sau khi R2 − 2R1 = 0, còn ba dòng độc lập nên rank = 3." },
+        { title: "Nghịch đảo cấp 2", topic: "inv", diff: "kho", prompt: "Tìm nghịch đảo của [[2, 1], [5, 3]].", rows: [[2, 1], [5, 3]], op: "inv", hint: "Tính det trước; nếu det = 1 thì dùng công thức nghịch đảo 2×2.", solution: "det = 1. A⁻¹ = [[3, −1], [−5, 2]]." },
+        { title: "Nghịch đảo chứa phân số", topic: "inv", diff: "kho", prompt: "Tìm nghịch đảo của [[2, 0], [1, 3]].", rows: [[2, 0], [1, 3]], op: "inv", hint: "det = 6; đưa ma trận phụ hợp về det rồi rút gọn phân số.", solution: "A⁻¹ = (1/6)[[3, 0], [−1, 2]] = [[1/2, 0], [−1/6, 1/3]]." },
+        { title: "Nghịch đảo cấp 3", topic: "inv", diff: "kho", prompt: "Tìm nghịch đảo của [[1, 0, 1], [0, 2, 1], [1, 1, 1]].", rows: [[1, 0, 1], [0, 2, 1], [1, 1, 1]], op: "inv", hint: "Khử Gauss–Jordan trên [A | I] sẽ chính xác hơn tính cofactor thủ công.", solution: "det A = −1. A⁻¹ = [[−1, −1, 2], [−1, 0, 1], [2, 1, −2]]." },
+        { title: "Nghịch đảo cấp 4", topic: "inv", diff: "kho", prompt: "Tìm nghịch đảo của [[1, 1, 0, 0], [0, 1, 1, 0], [0, 0, 1, 1], [0, 0, 0, 2]].", rows: [[1, 1, 0, 0], [0, 1, 1, 0], [0, 0, 1, 1], [0, 0, 0, 2]], op: "inv", hint: "Giải ngược từng dòng của Ax = eⱼ hoặc khử Gauss–Jordan trên [A | I].", solution: "A⁻¹ = [[1, −1, 1, −1/2], [0, 1, −1, 1/2], [0, 0, 1, −1/2], [0, 0, 0, 1/2]]." },
+        { title: "Khi nào không có nghịch đảo?", topic: "inv", diff: "de", prompt: "Kiểm tra nghịch đảo của [[1, 2], [2, 4]].", rows: [[1, 2], [2, 4]], op: "inv", hint: "Hai dòng của A tỉ lệ với nhau.", solution: "det = 0 nên A suy biến, không tồn tại A⁻¹." },
+        { title: "Giải hệ 3 ẩn", topic: "solve", diff: "trung_binh", prompt: "Giải hệ: x + y + z = 6; 2x − y + z = 3; x + 2y − z = 2.", rows: [[1, 1, 1], [2, -1, 1], [1, 2, -1]], b: [6, 3, 2], op: "solve", hint: "Trừ các phương trình để loại dần ẩn.", solution: "Khử Gauss cho z = 3, y = 2, x = 1. Nghiệm (1, 2, 3)." },
+        { title: "Hệ có vô số nghiệm", topic: "solve", diff: "kho", prompt: "Giải hệ: x + 2y + 3z = 1; 2x + 4y + 6z = 2.", rows: [[1, 2, 3], [2, 4, 6]], b: [1, 2], op: "solve", hint: "So sánh hai phương trình trước khi khử.", solution: "Phương trình 2 là bội của phương trình 1. rank(A) = rank(A|b) = 1 < 3 nên hệ có vô số nghiệm: x + 2y + 3z = 1." },
+        { title: "Hệ vô nghiệm", topic: "solve", diff: "kho", prompt: "Giải hệ: x + 2y = 1; 2x + 4y = 3.", rows: [[1, 2], [2, 4]], b: [1, 3], op: "solve", hint: "Thực hiện R2 − 2R1 và quan sát cột b.", solution: "R2 − 2R1 cho 0 = 1. Vì rank(A) = 1 < rank(A|b) = 2 nên hệ vô nghiệm." },
+        { title: "Hệ 4 ẩn dạng tam giác", topic: "solve", diff: "kho", prompt: "Giải hệ: x₁+x₂=4; x₂+x₃=3; x₃+x₄=2; x₄=1.", rows: [[1, 1, 0, 0], [0, 1, 1, 0], [0, 0, 1, 1], [0, 0, 0, 1]], b: [4, 3, 2, 1], op: "solve", hint: "Giải ngược từ phương trình cuối lên.", solution: "x₄ = 1, x₃ = 1, x₂ = 2, x₁ = 2. Nghiệm (2, 2, 1, 1)." },
+        { title: "Định thức âm", topic: "det", diff: "kho", prompt: "Tính det [[1, 2, 3], [0, 1, 4], [5, 6, 0]].", rows: [[1, 2, 3], [0, 1, 4], [5, 6, 0]], op: "det", hint: "Khai triển theo cột đầu có một số 0.", solution: "det = 1(0−24) − 2(0−20) + 3(0−5) = −24 + 40 − 15 = 1." },
+        { title: "Nghịch đảo ma trận chéo", topic: "inv", diff: "trung_binh", prompt: "Tìm nghịch đảo của [[2, 0, 0], [0, 3, 0], [0, 0, 4]].", rows: [[2, 0, 0], [0, 3, 0], [0, 0, 4]], op: "inv", hint: "Nghịch đảo của ma trận chéo là ma trận chéo với nghịch đảo từng phần tử.", solution: "A⁻¹ = [[1/2, 0, 0], [0, 1/3, 0], [0, 0, 1/4]]." },
+        { title: "Giải hệ 2 ẩn", topic: "solve", diff: "de", prompt: "Giải hệ: 2x + y = 5; x − y = 1.", rows: [[2, 1], [1, -1]], b: [5, 1], op: "solve", hint: "Cộng hai phương trình để loại y.", solution: "3x = 6 nên x = 2; thay vào x − y = 1 cho y = 1." },
+        { title: "Cột phụ thuộc tuyến tính", topic: "rank", diff: "trung_binh", prompt: "Tìm hạng của [[1, 0, 1], [0, 1, 1], [1, 1, 2]].", rows: [[1, 0, 1], [0, 1, 1], [1, 1, 2]], op: "gauss", hint: "Cột 3 bằng tổng hai cột đầu.", solution: "Cột 3 = C1 + C2 nên chỉ có hai cột độc lập; rank = 2." },
+        { title: "Nghịch đảo kiểm tra nhanh", topic: "inv", diff: "trung_binh", prompt: "Tìm nghịch đảo của [[3, 1], [2, 1]].", rows: [[3, 1], [2, 1]], op: "inv", hint: "det = 3·1 − 1·2 = 1.", solution: "A⁻¹ = [[1, −1], [−2, 3]]." },
+        { title: "Hệ cần hoán vị trụ", topic: "solve", diff: "kho", prompt: "Giải hệ: y + z = 2; x + z = 2; x + y = 2.", rows: [[0, 1, 1], [1, 0, 1], [1, 1, 0]], b: [2, 2, 2], op: "solve", hint: "Phần tử trụ ở dòng đầu bằng 0 nên cần đổi dòng.", solution: "Cộng hai phương trình bất kỳ: 2x = 2 nên x = y = z = 1." }
+      ];
+
+      VS.$$("[data-icon]").forEach(el => { el.innerHTML = VS.icon(el.dataset.icon, 19); });
+      let solved = new Set();
+      try { solved = new Set(JSON.parse(localStorage.getItem("vs_matrix_solved") || "[]")); } catch (e) {}
+      const filters = { q: "", diff: "all", topic: "all" };
+
+      function buildInputs() {
+        const r = state.rows = parseInt($("#rows").value, 10);
+        const c = state.cols = parseInt($("#cols").value, 10);
+        $("#sizeBadge").textContent = r + "×" + c;
+        const host = $("#gridHost");
+        host.innerHTML = `<div class="mat-inputs" style="grid-template-columns:repeat(${c},1fr)">` +
+          Array.from({ length: r }).map((_, i) => Array.from({ length: c }).map((_, j) => {
+            const key = i + "-" + j;
+            const val = state.values[key] ?? "";
+            return `<input type="text" inputmode="decimal" id="c${i}-${j}" value="${val}" aria-label="a${i + 1}${j + 1}" placeholder="0">`;
+          }).join("")).join("") + "</div>";
+        const bHost = $("#bHost");
+        bHost.innerHTML = `<div class="mat-inputs b-col" style="grid-template-columns:1fr">` +
+          Array.from({ length: r }).map((_, i) => `<input type="text" inputmode="decimal" id="b${i}" value="${state.bValues[i] ?? ""}" aria-label="b${i + 1}" placeholder="b${i + 1}">`).join("") + "</div>";
+        host.addEventListener("input", (e) => { if (e.target.id.startsWith("c")) state.values[e.target.id.slice(1)] = e.target.value; });
+        bHost.addEventListener("input", (e) => { const m = e.target.id.match(/^b(\d+)$/); if (m) state.bValues[m[1]] = e.target.value; });
+      }
+
+      function loadExample(rows, b) {
+        state.rows = rows.length; state.cols = rows[0].length;
+        $("#rows").value = String(state.rows); $("#cols").value = String(state.cols);
+        state.values = {}; rows.forEach((row, i) => row.forEach((v, j) => (state.values[i + "-" + j] = String(v))));
+        state.bValues = {}; (b || []).forEach((v, i) => (state.bValues[i] = String(v)));
+        $("#withB").checked = !!b;
+        $("#bHost").hidden = !b;
+        buildInputs();
+        calculate();
+      }
+
+      function parseInputs() {
+        const r = state.rows, c = state.cols;
+        const M = [], errs = [];
+        for (let i = 0; i < r; i++) {
+          const row = [];
+          for (let j = 0; j < c; j++) {
+            const inp = $("#c" + i + "-" + j);
+            const raw = (inp.value || "0").trim();
+            try { row.push(F.parse(raw)); inp.style.borderColor = ""; }
+            catch (e) { inp.style.borderColor = "var(--danger)"; errs.push(`Ô (${i + 1}, ${j + 1}) không hợp lệ: “${raw}”`); row.push(F.zero); }
+          }
+          M.push(row);
+        }
+        let b = null;
+        if ($("#withB").checked) {
+          b = [];
+          for (let i = 0; i < r; i++) {
+            const inp = $("#b" + i);
+            try { b.push(F.parse((inp.value || "0").trim())); inp.style.borderColor = ""; }
+            catch (e) { inp.style.borderColor = "var(--danger)"; errs.push(`Cột b dòng ${i + 1} không hợp lệ.`); b.push(F.zero); }
+          }
+        }
+        return { M, b, errs };
+      }
+
+      function stepper(steps) {
+        const blocks = steps.map(s => `<div class="step"><div class="op">${s.note}</div>${VS.M.renderMatrix(s.m, { pivot: s.pivot, changed: s.changed })}</div>`).join("");
+        return `<div class="stepper"><div class="step-view">${blocks}</div>
+          <div class="flex mt-16" style="gap:8px;flex-wrap:wrap;align-items:center">
+            <button class="btn btn-ghost btn-sm" data-act="prev">◀ Trước</button>
+            <span class="small muted" data-counter></span>
+            <button class="btn btn-ghost btn-sm" data-act="next">Sau ▶</button>
+            <button class="btn btn-soft btn-sm" data-act="all" style="margin-left:auto">Xem tất cả</button>
+          </div></div>`;
+      }
+
+      function bindStepper(rootEl) {
+        const wrap = rootEl.querySelector(".stepper");
+        if (!wrap) return;
+        const blocks = [...wrap.querySelectorAll(".step")];
+        const counter = wrap.querySelector("[data-counter]");
+        let i = 0;
+        const update = () => {
+          blocks.forEach((b, k) => (b.hidden = k > i));
+          counter.textContent = `Bước ${i + 1} / ${blocks.length}`;
+        };
+        wrap.querySelector("[data-act='prev']").onclick = () => { i = Math.max(0, i - 1); update(); };
+        wrap.querySelector("[data-act='next']").onclick = () => { i = Math.min(blocks.length - 1, i + 1); update(); };
+        wrap.querySelector("[data-act='all']").onclick = () => { i = blocks.length - 1; update(); };
+        update();
+      }
+
+      function calculate() {
+        const errBox = $("#inpErr");
+        errBox.hidden = true;
+        const { M, b, errs } = parseInputs();
+        if (errs.length) { errBox.hidden = false; errBox.innerHTML = errs.slice(0, 3).join("<br>"); return; }
+        const g = VS.M.gauss(M);
+        const square = state.rows === state.cols;
+        const det = square ? VS.M.det(M) : null;
+        const inv = square ? VS.M.inverse(M.map(r => r.map(x => F.str(x)))) : null;
+        const sol = b ? VS.M.solve(M.map(r => r.map(x => F.str(x))), b.map(x => F.str(x))) : null;
+        state.last = { M, b, g, det, inv, sol, square, size: state.rows + "×" + state.cols };
+        render();
+      }
+
+      function render() {
+        const L = state.last;
+        const panel = $("#opPanel");
+        if (!L) return;
+        const { g, det, inv, sol, square, b } = L;
+        const chips = `<div class="flex flex-wrap mb-16" style="gap:6px">
+          <span class="badge badge-brand">rank = ${g.rank}</span>
+          ${square ? `<span class="badge ${det.n === 0 ? "badge-danger" : "badge-ok"}">det = ${F.str(det)}</span>` : `<span class="badge">không vuông — không có det</span>`}
+          ${square ? `<span class="badge ${det.n === 0 ? "badge-danger" : "badge-info"}">${det.n === 0 ? "suy biến" : "khả nghịch"}</span>` : ""}
+          <span class="badge">${L.size}</span>
+        </div>`;
+        let html = "";
+        if (state.op === "gauss") {
+          const lastM = g.steps[g.steps.length - 1].m;
+          html = chips + `<p class="muted small mb-16">Đưa về dạng bậc thang bằng các phép biến đổi sơ cấp. Ô vàng là dòng vừa thay đổi, ô xanh là phần tử trụ.</p>` + stepper(g.steps) +
+            `<div class="notice mt-16 small">Ma trận có <b>${g.rank}</b> dòng khác 0 ⇒ <b>rank = ${g.rank}</b>.</div>` +
+            `<div class="formula mt-16">Dạng bậc thang:<br>${VS.M.renderMatrix(lastM)}</div>`;
+        } else if (state.op === "det") {
+          if (!square) html = `<div class="notice warn">Ma trận không vuông nên không có định thức. Hãy chuyển số dòng = số cột.</div>`;
+          else {
+            const diag = g.matrix.map((r, i) => r[i]);
+            html = chips + `<p class="muted small mb-16">Chỉ dùng phép cộng dòng nên định thức không đổi; mỗi lần đổi dòng, định thức đổi dấu. Kết thúc: nhân các phần tử đường chéo.</p>` +
+              stepper(g.steps) +
+              `<div class="formula mt-16">det M = ${g.swaps % 2 ? "(−1) · " : ""}(${diag.map(d => F.str(d)).join(") · (")}) = <b>${F.str(det)}</b><br><span class="muted xs">Số lần đổi dòng: ${g.swaps}</span></div>` +
+              (det.n === 0
+                ? `<div class="notice warn mt-16 small">det = 0 ⇒ ma trận suy biến: các cột phụ thuộc tuyến tính, không tồn tại nghịch đảo.</div>`
+                : `<div class="notice mt-16 small">det ≠ 0 ⇒ ma trận khả nghịch và |det| là hệ số thể tích của phép biến đổi.</div>`);
+          }
+        } else if (state.op === "inv") {
+          if (!square) html = `<div class="notice warn">Chỉ ma trận vuông mới có thể có nghịch đảo.</div>`;
+          else if (!inv.ok) html = `<div class="notice danger">det = 0 ⇒ ma trận <b>không khả nghịch</b>. Khử Gauss–Jordan trên [A | I] không đưa được vế trái về I.</div>` + stepper(inv.steps);
+          else html = chips + `<p class="muted small mb-16">Khử Gauss–Jordan trên [A | I]: khi vế trái thành I, vế phải chính là A⁻¹.</p>` + stepper(inv.steps) +
+            `<div class="formula mt-16">A⁻¹ = ${VS.M.renderMatrix(inv.inverse)}</div>`;
+        } else if (!b) {
+          html = `<div class="notice warn">Bật ô “Kèm cột b” ở cột bên trái rồi bấm Tính toán để giải hệ Ax = b.</div>`;
+        } else if (sol.status === "none") {
+          html = `<div class="notice danger">Hệ <b>vô nghiệm</b>: rank(A) &lt; rank(A|b) — xuất hiện dòng 0 = c ≠ 0.</div>` + stepper(sol.steps);
+        } else if (sol.status === "infinite") {
+          html = `<div class="notice warn">Hệ <b>vô số nghiệm</b>: rank(A) = rank(A|b) = ${sol.rank} &lt; số ẩn. Số ẩn tự do = ${sol.free}.</div>` + stepper(sol.steps);
+        } else {
+          const names = ["x₁", "x₂", "x₃", "x₄"];
+          html = chips + `<p class="muted small mb-16">Hệ có nghiệm duy nhất — khử về dạng bậc thang rút gọn rồi đọc trực tiếp cột b.</p>` + stepper(sol.steps) +
+            `<div class="formula mt-16">${sol.solution.map((v, i) => `${names[i]} = ${F.str(v)}`).join("&nbsp;&nbsp;·&nbsp;&nbsp;")}</div>`;
+        }
+        panel.innerHTML = html;
+        bindStepper(panel);
+        panel.setAttribute("role", "region");
+      }
+
+      function updateSolvedStat() {
+        $("#solvedStat").textContent = solved.size + "/" + problems.length;
+        try { localStorage.setItem("vs_matrix_solved", JSON.stringify([...solved])); } catch (e) {}
+      }
+
+      function renderProblems() {
+        const q = filters.q.toLowerCase().trim();
+        const list = problems.map((p, i) => ({ ...p, index: i })).filter(p =>
+          (filters.diff === "all" || p.diff === filters.diff) &&
+          (filters.topic === "all" || p.topic === filters.topic) &&
+          (!q || (p.title + " " + p.prompt + " " + TOPIC[p.topic]).toLowerCase().includes(q))
+        );
+        $("#problemCount").textContent = list.length + " bài";
+        $("#problemSummary").textContent = `Đang hiển thị ${list.length}/${problems.length} bài tập`;
+        $("#problemList").innerHTML = list.length ? list.map(p => `
+          <article class="problem-card topic-${p.topic} ${solved.has(p.index) ? "solved" : ""}">
+            <div class="problem-card-top">
+              <span class="problem-number">${String(p.index + 1).padStart(2, "0")}</span>
+              <div class="problem-card-meta"><span class="problem-topic">${TOPIC[p.topic]}</span>${VS.badge(p.diff)}</div>
+              <button class="problem-mark" data-mark="${p.index}" aria-label="Đánh dấu đã luyện" aria-pressed="${solved.has(p.index)}">${VS.icon("check", 15)}</button>
+            </div>
+            <h3>${VS.esc(p.title)}</h3>
+            <p class="problem-prompt">${VS.esc(p.prompt)}</p>
+            <details class="problem-details"><summary>Mở gợi ý</summary><p>${VS.esc(p.hint)}</p></details>
+            <details class="problem-details"><summary>Xem lời giải</summary><p>${VS.esc(p.solution)}</p></details>
+            <div class="problem-actions"><button class="btn btn-ghost btn-sm" data-prob="${p.index}">Nạp vào máy tính →</button><span class="problem-size">${p.rows.length}×${p.rows[0].length}</span></div>
+          </article>`).join("") : `<div class="card empty" style="grid-column:1/-1"><div class="empty-ic">${VS.icon("search", 22)}</div><h3>Không tìm thấy bài tập</h3><p>Hãy đổi từ khóa hoặc đặt lại bộ lọc.</p></div>`;
+      }
+
+      ["rows", "cols"].forEach(id => $("#" + id).addEventListener("change", buildInputs));
+      $("#withB").addEventListener("change", () => { $("#bHost").hidden = !$("#withB").checked; });
+      $("#calcBtn").addEventListener("click", calculate);
+      $("#clearBtn").addEventListener("click", () => {
+        state.values = {}; state.bValues = {}; state.last = null;
+        buildInputs();
+        $("#problemContext").hidden = true;
+        $("#opPanel").innerHTML = `<div class="empty"><div class="empty-ic">∑</div><h3>Đã xoá</h3><p>Nhập ma trận mới rồi bấm <b>Tính toán</b>.</p></div>`;
+      });
+      $("#exampleBtn").addEventListener("click", () => { $("#problemContext").hidden = true; loadExample(EX.rows, EX.b); VS.toast("Đã nạp ví dụ 3×3 kèm cột b."); });
+      VS.$$("#opTabs button").forEach(btn => btn.addEventListener("click", () => {
+        VS.$$("#opTabs button").forEach(b => b.classList.toggle("active", b === btn));
+        state.op = btn.dataset.op;
+        render();
+      }));
+
+      $("#problemSearch").addEventListener("input", e => { filters.q = e.target.value; renderProblems(); });
+      $("#topicFilter").addEventListener("change", e => { filters.topic = e.target.value; renderProblems(); });
+      $("#diffFilters").addEventListener("click", e => {
+        const chip = e.target.closest("[data-diff]");
+        if (!chip) return;
+        filters.diff = chip.dataset.diff;
+        VS.$$("#diffFilters .filter-chip").forEach(x => x.classList.toggle("active", x === chip));
+        renderProblems();
+      });
+      $("#resetFilters").addEventListener("click", () => {
+        filters.q = ""; filters.diff = "all"; filters.topic = "all";
+        $("#problemSearch").value = ""; $("#topicFilter").value = "all";
+        VS.$$("#diffFilters .filter-chip").forEach(x => x.classList.toggle("active", x.dataset.diff === "all"));
+        renderProblems();
+      });
+      $("#problemList").addEventListener("click", e => {
+        const mark = e.target.closest("[data-mark]");
+        if (mark) {
+          const index = Number(mark.dataset.mark);
+          solved.has(index) ? solved.delete(index) : solved.add(index);
+          updateSolvedStat(); renderProblems();
+          VS.toast(solved.has(index) ? "Đã đánh dấu bài tập đã luyện." : "Đã bỏ đánh dấu bài tập.");
+          return;
+        }
+        const button = e.target.closest("[data-prob]");
+        if (!button) return;
+        const p = problems[Number(button.dataset.prob)];
+        state.op = p.op;
+        VS.$$("#opTabs button").forEach(x => x.classList.toggle("active", x.dataset.op === p.op));
+        loadExample(p.rows, p.b || null);
+        const context = $("#problemContext");
+        context.hidden = false;
+        context.innerHTML = `${VS.icon("book", 18)}<div><b>${VS.esc(p.title)}</b><span>${TOPIC[p.topic]} · ${VS.label(p.diff)} · đang xem lời giải từng bước</span></div>`;
+        $("#opPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+        VS.toast("Đã nạp bài tập vào máy tính.");
+      });
+
+      buildInputs();
+      loadExample(EX.rows, EX.b);
+      updateSolvedStat();
+      renderProblems();
+    })();
+  </script>
+</body>
+</html>

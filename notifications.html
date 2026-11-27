@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Thông báo · VectorSpace</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230e9f8a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css?v=20261126-5">
+  <style>
+    .notif-item { display: flex; gap: 14px; padding: 16px 18px; border-bottom: 1px solid var(--line); align-items: flex-start; background: var(--surface); }
+    .notif-item:last-child { border-bottom: 0; }
+    .notif-item.unread { background: color-mix(in srgb, var(--brand-soft) 40%, var(--surface)); }
+    .notif-item:hover { background: var(--surface-2); }
+    .notif-item.unread:hover { background: var(--brand-soft); }
+    .notif-ic { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; flex: 0 0 auto; }
+    .notif-ic.assignment { background: var(--info-soft); color: var(--info); }
+    .notif-ic.grade { background: var(--brand-soft); color: var(--brand-2); }
+    .notif-ic.qa { background: var(--accent-soft); color: var(--accent); }
+    .notif-ic.system { background: var(--surface-2); color: var(--muted); }
+    .notif-body { flex: 1; min-width: 0; }
+    .notif-body a.t { font-weight: 700; color: var(--ink); font-size: 14.5px; }
+    .notif-body a.t:hover { color: var(--brand-2); }
+    .notif-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--brand); flex: 0 0 auto; margin-top: 7px; }
+    .notif-actions { display: flex; gap: 6px; flex: 0 0 auto; }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Bỏ qua điều hướng</a>
+  <div id="header-root"></div>
+
+  <main id="main">
+    <section class="container" style="padding-top:34px;padding-bottom:50px">
+      <div id="ntRoot"></div>
+    </section>
+  </main>
+
+  <div id="footer-root"></div>
+  <script src="js/data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/main.js?v=20261126-4"></script>
+  <script src="js/mascots.js"></script>
+  <script src="js/banner.js"></script>
+  <script>
+    (function () {
+      const $ = VS.$;
+      const root = $("#ntRoot");
+      const u = VS.user();
+      if (!u) {
+        root.innerHTML = `<div class="empty"><div class="empty-ic">${VS.icon("bell", 24)}</div><h2>Cần đăng nhập</h2><p>Đăng nhập để xem thông báo bài tập, điểm và câu trả lời.</p><a class="btn btn-primary mt-16" href="login.html?next=notifications.html">Đăng nhập</a></div>`;
+        return;
+      }
+      const db = VS.db();
+      const state = { filter: "all" };
+      const ICONS = { assignment: "send", grade: "chart", qa: "users", system: "info" };
+      const TYPE_LABEL = { assignment: "Bài tập", grade: "Điểm số", qa: "Hỏi đáp", system: "Hệ thống" };
+
+      function list() {
+        const all = db.notifications.slice().sort((a, b) => (a.time < b.time ? 1 : -1));
+        return state.filter === "unread" ? all.filter(n => !n.read) : all;
+      }
+
+      function render() {
+        const unread = db.notifications.filter(n => !n.read).length;
+        const arr = list();
+        root.innerHTML = `
+          <div class="sec-head">
+            <div><span class="eyebrow">Hộp thư</span><h1 style="font-size:clamp(26px,3.6vw,36px);letter-spacing:-.02em">Thông báo</h1>
+            <p class="muted">Cập nhật mới nhất về bài tập, điểm số và hoạt động hỏi đáp.</p></div>
+            <div class="flex" style="gap:8px;flex-wrap:wrap">
+              <span class="badge badge-brand" id="unreadBadge">${unread} chưa đọc</span>
+              <button class="btn btn-ghost btn-sm" id="markAll" ${unread ? "" : "disabled"}>Đánh dấu tất cả đã đọc</button>
+            </div>
+          </div>
+          <div class="flex mb-16" style="gap:6px" id="ntFilter">
+            <button class="chip ${state.filter === "all" ? "active" : ""}" data-f="all">Tất cả (${db.notifications.length})</button>
+            <button class="chip ${state.filter === "unread" ? "active" : ""}" data-f="unread">Chưa đọc (${unread})</button>
+          </div>
+          <div class="card" style="padding:0;overflow:hidden" id="ntList">
+            ${arr.length ? arr.map(n => `
+              <div class="notif-item ${n.read ? "" : "unread"}" data-id="${n.id}">
+                <div class="notif-ic ${n.type}">${VS.icon(ICONS[n.type] || "info", 17)}</div>
+                <div class="notif-body">
+                  <div class="flex between" style="gap:8px;flex-wrap:wrap">
+                    <div style="min-width:0">
+                      ${n.href ? `<a class="t" href="${n.href}" data-nav="${n.id}">${VS.esc(n.title)}</a>` : `<b>${VS.esc(n.title)}</b>`}
+                      <span class="badge" style="margin-left:6px">${TYPE_LABEL[n.type] || "Khác"}</span>
+                    </div>
+                    <span class="xs muted" style="white-space:nowrap">${VS.fmtDate(n.time)}</span>
+                  </div>
+                  <div class="small muted" style="margin-top:4px">${VS.esc(n.body)}</div>
+                  <div class="flex mt-8" style="gap:8px;align-items:center">
+                    ${n.href ? `<a class="xs strong" href="${n.href}" data-nav="${n.id}" style="color:var(--brand-2)">Xem chi tiết →</a>` : ""}
+                    ${n.read ? `<span class="xs muted">Đã đọc</span>` : `<button class="btn btn-ghost btn-xs" data-read="${n.id}">Đánh dấu đã đọc</button>`}
+                  </div>
+                </div>
+                ${n.read ? "" : '<span class="notif-dot" aria-label="Chưa đọc"></span>'}
+              </div>`).join("")
+              : `<div class="empty" style="padding:40px 20px"><div class="empty-ic">${VS.icon("bell", 22)}</div><h3>${state.filter === "unread" ? "Không còn thông báo chưa đọc" : "Chưa có thông báo"}</h3><p class="small muted">${state.filter === "unread" ? "Bạn đã xem hết — tuyệt vời!" : "Hoạt động mới sẽ xuất hiện ở đây."}</p></div>`}
+          </div>`;
+      }
+
+      function markRead(id) {
+        const n = db.notifications.find(x => x.id === id);
+        if (!n || n.read) return;
+        n.read = true; VS.save(); VS.ui.renderChrome();
+      }
+
+      root.addEventListener("click", (e) => {
+        const f = e.target.closest("[data-f]");
+        if (f) { state.filter = f.dataset.f; render(); return; }
+        if (e.target.closest("#markAll")) {
+          db.notifications.forEach(n => (n.read = true));
+          VS.save(); VS.ui.renderChrome(); VS.toast("Đã đánh dấu tất cả là đã đọc."); render(); return;
+        }
+        const nav = e.target.closest("[data-nav]");
+        if (nav) { markRead(Number(nav.dataset.nav)); return; } // điều hướng mặc định của thẻ <a>
+        const rb = e.target.closest("[data-read]");
+        if (rb) {
+          const id = Number(rb.dataset.read);
+          markRead(id);
+          VS.toast("Đã đánh dấu đã đọc.");
+          render();
+        }
+      });
+      render();
+    })();
+  </script>
+</body>
+</html>

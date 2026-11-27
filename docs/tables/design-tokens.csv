@@ -1,0 +1,52 @@
+category,name,light,dark,css_variable,usage
+color,bg,#F4F7FB,#0A1322,--bg,Nền trang
+color,surface,#FFFFFF,#101B2E,--surface,Card;header;input
+color,surface-2,#EEF3F9,#0D1729,--surface-2,Nền phụ
+color,ink,#0E1726,#E8EEF8,--ink,Chữ chính
+color,muted,#5B6B80,#93A4BB,--muted,Chữ phụ
+color,line,#E2E8F1,#1F2C44,--line,Viền
+color,brand,#0E9F8A,#2DD4BF,--brand,CTA;focus
+color,brand-2,#0B7D6C,#14B8A6,--brand-2,Link;hover
+color,brand-soft,#DCF5F0,#0C2F2B,--brand-soft,Nền brand
+color,accent,#4F46E5,#818CF8,--accent,Nhấn phụ
+color,accent-soft,#EBE9FD,#211D4E,--accent-soft,Nền accent
+color,warn,#B45309,#FBBF24,--warn,Cảnh báo
+color,warn-soft,#FDF0C8,#3A2A08,--warn-soft,Nền warn
+color,danger,#D92D20,#F87171,--danger,Lỗi
+color,danger-soft,#FEE4E2,#3B1113,--danger-soft,Nền danger
+color,ok,#127A45,#4ADE80,--ok,Thành công
+color,ok-soft,#DCFCE7,#0E2F1C,--ok-soft,Nền ok
+color,info,#0B6BCB,#60A5FA,--info,Thông tin
+color,info-soft,#E0EFFF,#0E2440,--info-soft,Nền info
+color,pink,#EC4899,#F472B6,--pink,Nene
+color,violet,#7C3AED,#A78BFA,--violet,Kazama
+color,amber,#F59E0B,#FBBF24,--amber,Bút Chì
+color,blue,#2563EB,#60A5FA,--blue,Banner
+color,lime,#65A30D,#A3E635,--lime,Bo
+color,coral,#F97316,#FB923C,--coral,Accent mascot
+space,4,4px,4px,--space-4,Micro spacing
+space,8,8px,8px,--space-8,Icon gap
+space,12,12px,12px,--space-12,Small gap
+space,16,16px,16px,--space-16,Default gap
+space,18,18px,18px,--grid-gutter,Grid gutter
+space,22,22px,22px,--space-22,Card padding;margin
+space,24,24px,24px,--space-24,Section gap
+space,30,30px,30px,--space-30,Section small
+space,52,52px,52px,--space-52,Section large
+radius,sm,10px,10px,--radius-sm,Button;input
+radius,card,14px,14px,--radius,Card
+radius,dialog,16px,16px,--radius-dialog,Dialog
+radius,pill,999px,999px,--radius-pill,Badge;switch
+typography,body,15px/1.6,15px/1.6,--font,Body
+typography,heading1,38px/1.2,38px/1.2,--font-heading,H1
+typography,heading2,30px/1.2,30px/1.2,--font-heading,H2
+typography,heading3,18px/1.25,18px/1.25,--font-heading,H3
+typography,label,13px/1.55,13px/1.55,--font,Label
+typography,caption,12px/1.5,12px/1.5,--font,Caption
+typography,mono,13px/1.5,13px/1.5,--mono,Công thức
+grid,columns,12,12,--grid-columns,Layout grid
+grid,gutter,18px,18px,--grid-gutter,Column gap
+grid,maxWidth,1180px,1180,--container-max,Content frame
+grid,margin,22px,22px,--container-pad,Outer padding
+shadow,sm,0 2px 8px rgba(14 23 38 / .06),0 2px 8px rgba(0 0 0 / .35),--shadow-sm,Card
+shadow,default,0 12px 32px rgba(14 23 38 / .08),0 12px 32px rgba(0 0 0 / .45),--shadow,Dialog;hover

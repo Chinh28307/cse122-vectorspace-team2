@@ -1,0 +1,26 @@
+id,file,title,role,pattern,desktop_layout,mobile_layout,default_state,required_states,desktop_image,mobile_image,notes
+VS-01,index.html,Trang chủ,Khách+LOGIN,W-01,Hero 6/6; grid 4/4/4,Hero 12; cards 12,Hero+lab+banner,Loading;Paused;Reduced motion,index-desktop.png,index-mobile.png,Grid thẻ 12 cột
+VS-02,courses.html,Khóa học,C,W-02,Grid 4/4/4,Grid 12,Course cards,Loading;Empty;Draft;Archived,courses-desktop.png,courses-mobile.png,Search+filter
+VS-03,vector-visual.html,Phòng lab 3D,C,W-04,Split 8/4,Stack,3D scene,Loading;Canvas error;Preset,vector-visual-desktop.png,vector-visual-mobile.png,Canvas+controls
+VS-04,lesson-view.html,Bài giảng,C+LOGIN,W-03,Split-side 3/9,Stack,Lesson content,Missing id;Completed;Loading,lesson-view-desktop.png,lesson-view-mobile.png,Progress theo SV
+VS-05,matrix-practice.html,Máy tính ma trận,C,W-04,Split 4/8,Stack,Matrix form,Invalid;Singular;No solution;Infinite solutions,matrix-practice-desktop.png,matrix-practice-mobile.png,Phân số chính xác
+VS-06,exam-taking.html,Đề kiểm tra,C+LOGIN,W-05,Split 9/3,Stack,Exam list,Empty;Active;Draft;Timeout;Cancelled,exam-taking-desktop.png,exam-taking-mobile.png,sessionStorage draft
+VS-07,essay-practice.html,Tự luận,C+LOGIN,W-06,Split 4/8,Stack,Essay editor,Draft;Short error;Submitted,essay-practice-desktop.png,essay-practice-mobile.png,8 câu 3 mức độ
+VS-08,flashcards.html,Flashcards,C+LOGIN,W-07,Split 9/3,Stack,Flashcard,Empty;Flipped;Remembered;Review,flashcards-desktop.png,flashcards-mobile.png,Space để lật
+VS-09,qa.html,Hỏi đáp,C+LOGIN,W-07,Split 9/3,Stack,Q&A list,Empty;Missing id;Resolved,qa-desktop.png,qa-mobile.png,Vote cần đăng nhập
+VS-10,login.html,Đăng nhập,C,W-10,Split 5/7,Form 12,Login form,Invalid;Disabled;Pending;Rejected;Locked;Success,login-desktop.png,login-mobile.png,next role redirect
+VS-11,register.html,Đăng ký,C,W-10,Split 5/7,Form 12,Register form,Invalid;Success;Pending,register-desktop.png,register-mobile.png,Tài khoản pending
+VS-12,forgot-password.html,Quên mật khẩu,C,W-10,Split 5/7,Form 12,Forgot form,Invalid;Sent,forgot-password-desktop.png,forgot-password-mobile.png,Không tiết lộ email
+VS-13,403.html,Không có quyền,C,W-12,Full 12,Full 12,403 error,Role denied,403-desktop.png,403-mobile.png,CTA đổi tài khoản
+VS-14,404.html,Không tìm thấy,C,W-12,Full 12,Full 12,404 error,Route missing,404-desktop.png,404-mobile.png,CTA khóa học
+VS-15,my-progress.html,Tiến độ,SV,W-11,Split 7/5,Stack,Dashboard,Guest empty;No activity;Completed,my-progress-desktop.png,my-progress-mobile.png,Progress fix div
+VS-16,lesson-editor.html,Soạn bài giảng,GV,W-06,Split 4/8,Stack,Editor,Validation;Draft;Published,lesson-editor-desktop.png,lesson-editor-mobile.png,Xoá có confirm
+VS-17,assignment-manager.html,Quản lý bài tập và đề,GV,W-06,Full+grid,Stack,Manager,Empty;Closed;Draft;Published,assignment-manager-desktop.png,assignment-manager-mobile.png,Chọn câu hỏi
+VS-18,grading.html,Chấm bài,GV,W-08,Split 6/6,Stack,Grading workspace,Empty;Pending;Graded;Cancelled,grading-desktop.png,grading-mobile.png,Panel sticky desktop
+VS-19,class-stats.html,Thống kê lớp,GV,W-11,Split 7/5+6/6,Stack,Charts,Empty;No data,class-stats-desktop.png,class-stats-mobile.png,KPI+phổ điểm
+VS-20,admin-users.html,Người dùng,AD,W-09,Full table,Table scroll,User table,Empty;Pending;Rejected;Locked;Confirm,admin-users-desktop.png,admin-users-mobile.png,Không tự xoá
+VS-21,admin-courses.html,Quản lý khóa học,AD,W-09,Split 8/4,Stack,Course manager,Empty;Draft;Archived;Cascade confirm,admin-courses-desktop.png,admin-courses-mobile.png,CRUD khóa/chương
+VS-22,admin-dashboard.html,Dashboard quản trị,AD,W-09,Split 8/4,Stack,Admin dashboard,Settings;Reset confirm,admin-dashboard-desktop.png,admin-dashboard-mobile.png,KPI+settings
+VS-23,profile.html,Hồ sơ,LOGIN,W-11,Split 7/5,Stack,Profile,Empty bio;Saved;Validation,profile-desktop.png,profile-mobile.png,Avatar+stats
+VS-24,settings.html,Cài đặt,LOGIN,W-11,Split 7/5,Stack,Settings,Import error;Import success;Theme;Reduced motion,settings-desktop.png,settings-mobile.png,JSON backup
+VS-25,notifications.html,Thông báo,LOGIN,W-07,Split 9/3,Stack,Notification list,Empty;Unread;Read,notifications-desktop.png,notifications-mobile.png,Mark all read

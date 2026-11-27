@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Làm đề kiểm tra · VectorSpace</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230e9f8a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css?v=20261126-5">
+  <style>
+    .ex-split > :first-child { grid-column: span 9; }
+    .ex-split > :last-child { grid-column: span 3; }
+    @media (max-width: 900px) { .ex-split > :nth-child(n) { grid-column: 1 / -1; } .ex-side { position: static !important; } }
+    .ex-side { position: sticky; top: 84px; }
+    .q-meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; color: var(--muted); font-size: 13px; }
+    .q-body { margin-top: 14px; font-size: 15.5px; line-height: 1.75; white-space: pre-wrap; }
+    .palette button.flag { border-color: var(--warn); }
+    .palette button.flag::after { content: "•"; position: absolute; margin: -8px 0 0 4px; color: var(--warn); font-size: 18px; }
+    .palette button { position: relative; }
+    .rev-item { border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: var(--surface); }
+    .rev-item + .rev-item { margin-top: 10px; }
+    .rev-item.correct { border-left: 4px solid var(--ok); }
+    .rev-item.wrong { border-left: 4px solid var(--danger); }
+    .rev-item.skip { border-left: 4px solid var(--muted); }
+    .timer-hero { display: flex; align-items: center; gap: 10px; }
+    .exam-intro-grid { display: grid; grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr)); gap: 18px; }
+    .exam-intro-grid > :first-child { grid-column: span 9; }
+    .exam-intro-grid > :last-child { grid-column: span 3; }
+    @media (max-width: 900px) { .exam-intro-grid > :nth-child(n) { grid-column: 1 / -1; } }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Bỏ qua điều hướng</a>
+  <div id="header-root"></div>
+
+  <main id="main">
+    <section class="container" style="padding-top:34px;padding-bottom:50px">
+      <div id="examRoot">
+        <div class="grid" style="gap:14px">
+          <div class="skeleton" style="height:44px;width:46%"></div>
+          <div class="skeleton" style="height:20px;width:64%"></div>
+          <div class="skeleton" style="height:180px;border-radius:14px"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="footer-root"></div>
+  <script src="js/data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/main.js?v=20261126-4"></script>
+  <script src="js/mascots.js"></script>
+  <script src="js/banner.js"></script>
+  <script>
+    (function () {
+      const $ = VS.$;
+      const db = VS.db();
+      const root = $("#examRoot");
+      const user = VS.user();
+      const MC = 0.75, ESSAY_POINTS = 2;
+      const Q = (id) => db.questions.find(q => q.id === id);
+      const state = { phase: "intro", exam: null, questions: [], answers: {}, essays: {}, flags: {}, idx: 0, endsAt: 0, startedAt: 0, timerId: null, result: null };
+      const storeKey = (id) => "vs_exam_attempt_" + id;
+
+      const fmt = (ms) => {
+        const s = Math.max(0, Math.ceil(ms / 1000));
+        return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+      };
+
+      function renderIntro() {
+        const exams = db.exams;
+        const published = exams.filter(e => e.status === "published");
+        if (!published.length) {
+          root.innerHTML = `<div class="empty"><div class="empty-ic">${VS.icon("flag", 24)}</div><h2>Chưa có đề nào được mở</h2><p>Giảng viên chưa xuất bản đề kiểm tra. Hãy quay lại sau.</p><a class="btn btn-primary mt-16" href="courses.html">Xem khóa học</a></div>`;
+          return;
+        }
+        root.innerHTML = `
+          <div class="sec-head">
+            <div>
+              <span class="eyebrow">Kiểm tra</span>
+              <h1 style="font-size:clamp(26px,3.6vw,38px);letter-spacing:-.02em">Làm đề kiểm tra</h1>
+              <p class="muted">Đồng hồ chạy khi bắt đầu. Đáp án trắc nghiệm được chấm ngay khi nộp; tự luận chuyển giảng viên chấm.</p>
+            </div>
+            <span class="badge badge-info">${published.length} đề đang mở</span>
+          </div>
+          ${!user ? `<div class="notice warn mb-16">Bạn chưa đăng nhập — có thể làm thử nhưng kết quả <b>không được lưu</b>. <a href="login.html?next=exam-taking.html">Đăng nhập</a> để lưu điểm.</div>` : ""}
+          <div class="exam-intro-grid">
+            <div class="grid" style="gap:14px">
+              ${exams.map(e => {
+                const qs = e.questionIds.map(Q).filter(Boolean);
+                const mc = qs.filter(q => q.type === "mcq").length;
+                const es = qs.length - mc;
+                const open = e.status === "published";
+                return `<div class="card card-pad">
+                  <div class="flex between mb-8" style="gap:8px;flex-wrap:wrap">
+                    <h3>${VS.esc(e.title)}</h3>
+                    <div class="flex" style="gap:6px">${VS.badge(e.status)}<span class="badge">${e.minutes} phút</span></div>
+                  </div>
+                  <p class="small muted">${VS.esc(e.description || "")}</p>
+                  <div class="flex mt-16" style="gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted)">
+                    <span>${VS.icon("grid", 14)} ${mc} trắc nghiệm (${MC}đ/câu)</span>
+                    <span>${VS.icon("edit", 14)} ${es} tự luận (${ESSAY_POINTS}đ/câu)</span>
+                    <span>${VS.icon("clock", 14)} ${e.minutes} phút</span>
+                  </div>
+                  <div class="flex mt-16" style="gap:8px">
+                    ${open
+                      ? `<button class="btn btn-primary btn-sm" data-start="${e.id}">Bắt đầu làm bài</button>`
+                      : `<button class="btn btn-ghost btn-sm" disabled>Chưa xuất bản</button><span class="xs muted" style="align-self:center">Giảng viên đang biên soạn.</span>`}
+                  </div>
+                </div>`;
+              }).join("")}
+            </div>
+            <div class="grid" style="gap:14px;align-content:start">
+              <div class="card card-pad">
+                <h4 class="mb-8">Nội quy phòng thi</h4>
+                <ul class="xs muted" style="padding-left:16px;line-height:1.9;margin:0">
+                  <li>Đồng hồ chạy ngay khi bấm bắt đầu, kể cả khi tải lại trang.</li>
+                  <li>Hết giờ hệ thống tự nộp bài.</li>
+                  <li>Trắc nghiệm chấm tự động; tự luận do giảng viên chấm.</li>
+                  <li>Được phép bỏ qua câu, nhưng nên quay lại trước khi nộp.</li>
+                </ul>
+              </div>
+              <div class="card card-pad">
+                <h4 class="mb-8">Ôn trước khi thi</h4>
+                <div class="flex" style="gap:8px;flex-wrap:wrap">
+                  <a class="btn btn-ghost btn-sm" href="matrix-practice.html">Máy tính ma trận</a>
+                  <a class="btn btn-ghost btn-sm" href="essay-practice.html">Tự luận</a>
+                  <a class="btn btn-ghost btn-sm" href="flashcards.html">Flashcards</a>
+                </div>
+              </div>
+            </div>
+          </div>`;
+        root.querySelectorAll("[data-start]").forEach(b => b.onclick = () => start(Number(b.dataset.start)));
+      }
+
+      function start(id) {
+        const exam = db.exams.find(e => e.id === id);
+        if (!exam || exam.status !== "published") return;
+        state.exam = exam;
+        state.questions = exam.questionIds.map(Q).filter(Boolean);
+        let saved = null;
+        try { saved = JSON.parse(sessionStorage.getItem(storeKey(id)) || "null"); } catch (e) { saved = null; }
+        if (saved && saved.endsAt > Date.now()) {
+          Object.assign(state, { answers: saved.answers || {}, essays: saved.essays || {}, flags: saved.flags || {}, idx: saved.idx || 0, endsAt: saved.endsAt, startedAt: saved.startedAt });
+          VS.toast("Đã khôi phục bài làm đang dở.");
+        } else {
+          Object.assign(state, { answers: {}, essays: {}, flags: {}, idx: 0, startedAt: Date.now(), endsAt: Date.now() + exam.minutes * 60000 });
+        }
+        state.phase = "taking";
+        renderTaking();
+        tick();
+        state.timerId = setInterval(tick, 1000);
+        root.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+
+      function persist() {
+        try {
+          sessionStorage.setItem(storeKey(state.exam.id), JSON.stringify({
+            answers: state.answers, essays: state.essays, flags: state.flags, idx: state.idx,
+            endsAt: state.endsAt, startedAt: state.startedAt
+          }));
+        } catch (e) { /* quota */ }
+      }
+
+      function tick() {
+        if (state.phase !== "taking") return;
+        const left = state.endsAt - Date.now();
+        const t = $("#cdTimer");
+        if (t) {
+          t.textContent = fmt(left);
+          t.classList.toggle("low", left < 5 * 60000);
+        }
+        if (left <= 0) { VS.toast("Hết giờ — hệ thống tự nộp bài.", "warn"); finish(true); }
+      }
+
+      const answered = (q) => q.type === "mcq" ? state.answers[q.id] !== undefined : (state.essays[q.id] || "").trim().length > 0;
+      const typeBadge = (q) => VS.badge(q.type === "mcq" ? "trac_nghiem" : "tu_luan");
+
+      function renderTaking() {
+        const exam = state.exam, total = state.questions.length;
+        root.innerHTML = `
+          <div class="card card-pad mb-16">
+            <div class="flex between" style="gap:10px;flex-wrap:wrap">
+              <div>
+                <div class="flex" style="gap:8px;align-items:center;flex-wrap:wrap">
+                  <span class="eyebrow" style="margin:0">Đang làm bài</span>
+                  <span class="badge">${exam.minutes} phút</span>
+                </div>
+                <h2 style="font-size:20px;margin-top:8px">${VS.esc(exam.title)}</h2>
+              </div>
+              <div class="flex" style="gap:14px;align-items:center;flex-wrap:wrap">
+                <div class="timer-hero"><span class="muted small">Còn lại</span><span class="timer" id="cdTimer" role="timer">--:--</span></div>
+                <button class="btn btn-ghost btn-sm" id="cancelExam">Huỷ bài</button>
+                <button class="btn btn-primary btn-sm" id="submitExam">Nộp bài</button>
+              </div>
+            </div>
+            <div class="progress mt-16"><div style="width:0%" id="progBar"></div></div>
+            <div class="xs muted mt-8" id="progText">0/${total} câu đã trả lời</div>
+          </div>
+          <div class="split ex-split">
+            <div class="card card-pad" id="qHost"></div>
+            <div class="grid ex-side" style="gap:14px">
+              <div class="card card-pad">
+                <div class="flex between mb-8"><h4>Bảng câu hỏi</h4><span class="xs muted" id="palCount"></span></div>
+                <div class="palette" id="palette"></div>
+                <div class="grid mt-16 xs muted" style="gap:6px">
+                  <div class="flex" style="gap:8px;align-items:center"><span style="width:14px;height:14px;border-radius:4px;background:var(--brand-soft);border:1px solid var(--brand)"></span> Đã trả lời</div>
+                  <div class="flex" style="gap:8px;align-items:center"><span style="width:14px;height:14px;border-radius:4px;background:var(--surface);border:1px solid var(--line)"></span> Chưa trả lời</div>
+                  <div class="flex" style="gap:8px;align-items:center"><span style="width:14px;height:14px;border-radius:4px;border:1px solid var(--warn)"></span> Đã đánh dấu xem lại</div>
+                </div>
+              </div>
+              <div class="card card-pad">
+                <div class="flex between mb-8"><h4>Tiến độ</h4><b id="doneCount">0</b></div>
+                <div class="progress"><div style="width:0%" id="progBar2"></div></div>
+                <p class="xs muted mt-8">Mẹo: trả lời câu dễ trước, đánh dấu câu khó để quay lại.</p>
+                <p class="xs muted mt-8">${user ? "Đang đăng nhập: <b>" + VS.esc(user.name) + "</b>" : "Chưa đăng nhập — điểm không được lưu."}</p>
+              </div>
+            </div>
+          </div>`;
+        $("#submitExam").onclick = () => askSubmit();
+        $("#cancelExam").onclick = askCancel;
+        $("#palette").addEventListener("click", (e) => {
+          const b = e.target.closest("[data-goto]");
+          if (!b) return;
+          state.idx = Number(b.dataset.goto);
+          renderQuestion();
+        });
+        renderQuestion();
+      }
+
+      function renderQuestion() {
+        const q = state.questions[state.idx];
+        const host = $("#qHost");
+        if (!q) return;
+        const total = state.questions.length;
+        let bodyHTML = "";
+        if (q.type === "mcq") {
+          const sel = state.answers[q.id];
+          bodyHTML = `<div class="mt-16" role="radiogroup" aria-label="Lựa chọn đáp án">` + q.options.map((o, i) => `
+            <label class="opt ${sel === i ? "selected" : ""}">
+              <input type="radio" name="opt" value="${i}" ${sel === i ? "checked" : ""} aria-label="Đáp án ${String.fromCharCode(65 + i)}">
+              <span><b style="margin-right:6px">${String.fromCharCode(65 + i)}.</b>${VS.esc(o)}</span>
+            </label>`).join("") + `</div>`;
+        } else {
+          bodyHTML = `<div class="answer-area mt-16">
+            <label for="essayAns" class="small strong">Bài làm tự luận</label>
+            <textarea id="essayAns" placeholder="Trình bày các bước giải…">${VS.esc(state.essays[q.id] || "")}</textarea>
+            <div class="flex between mt-8"><span class="xs muted" id="essayMeta"></span><span class="xs muted">Câu tự luận sẽ được giảng viên chấm</span></div>
+          </div>`;
+        }
+        host.innerHTML = `
+          <div class="flex between mb-8" style="gap:8px;flex-wrap:wrap">
+            <div class="q-meta"><b style="color:var(--ink)">Câu ${state.idx + 1}/${total}</b>${typeBadge(q)}${VS.badge(q.difficulty)}<span>${VS.esc(q.topic)}</span></div>
+            <label class="check xs"><input type="checkbox" id="flagQ" ${state.flags[q.id] ? "checked" : ""}> Đánh dấu xem lại</label>
+          </div>
+          <div class="q-body">${VS.esc(q.content)}</div>
+          ${bodyHTML}
+          <div class="flex between mt-16" style="gap:8px;flex-wrap:wrap">
+            <button class="btn btn-ghost btn-sm" id="prevQ" ${state.idx === 0 ? "disabled" : ""}>← Câu trước</button>
+            <div class="flex" style="gap:8px">
+              <button class="btn btn-soft btn-sm" id="nextQ" ${state.idx === total - 1 ? "disabled" : ""}>Câu sau →</button>
+              ${state.idx === total - 1 ? `<button class="btn btn-primary btn-sm" id="submitExam2">Nộp bài</button>` : ""}
+            </div>
+          </div>`;
+
+        if (q.type === "mcq") {
+          host.querySelectorAll("input[name='opt']").forEach(inp => {
+            inp.addEventListener("change", () => {
+              state.answers[q.id] = Number(inp.value);
+              host.querySelectorAll(".opt").forEach(l => l.classList.toggle("selected", l.contains(inp) && inp.checked));
+              persist(); syncPalette();
+            });
+          });
+        } else {
+          const ta = $("#essayAns");
+          const meta = () => { $("#essayMeta").textContent = ta.value.trim().length + " ký tự"; };
+          meta();
+          let timer;
+          ta.addEventListener("input", () => {
+            state.essays[q.id] = ta.value;
+            meta(); syncPalette(); persist();
+            clearTimeout(timer); timer = setTimeout(persist, 600);
+          });
+        }
+        $("#flagQ").addEventListener("change", (e) => {
+          state.flags[q.id] = e.target.checked;
+          persist(); syncPalette();
+        });
+        $("#prevQ").onclick = () => { state.idx--; persist(); renderQuestion(); };
+        $("#nextQ").onclick = () => { state.idx++; persist(); renderQuestion(); };
+        if ($("#submitExam2")) $("#submitExam2").onclick = askSubmit;
+        syncPalette();
+      }
+
+      function syncPalette() {
+        const pal = $("#palette");
+        if (!pal) return;
+        const total = state.questions.length;
+        const done = state.questions.filter(answered).length;
+        pal.innerHTML = state.questions.map((q, i) =>
+          `<button data-goto="${i}" class="${answered(q) ? "answered" : ""} ${i === state.idx ? "current" : ""} ${state.flags[q.id] ? "flag" : ""}" aria-label="Câu ${i + 1}${answered(q) ? " đã trả lời" : " chưa trả lời"}">${i + 1}</button>`).join("");
+        $("#palCount").textContent = done + "/" + total;
+        $("#doneCount").textContent = done + "/" + total;
+        $("#progBar").style.width = (done / total) * 100 + "%";
+        $("#progBar2").style.width = (done / total) * 100 + "%";
+        $("#progText").textContent = `${done}/${total} câu đã trả lời`;
+      }
+
+      function askSubmit() {
+        const total = state.questions.length;
+        const unanswered = state.questions.filter(q => !answered(q)).length;
+        const ok = unanswered > 0
+          ? confirm(`Còn ${unanswered}/${total} câu chưa trả lời. Vẫn nộp bài?`)
+          : confirm("Nộp bài ngay? Bạn không thể sửa sau khi nộp.");
+        if (ok) finish(false);
+      }
+
+      function askCancel() {
+        if (!confirm("Huỷ bài làm? Toàn bộ câu trả lời sẽ bị xoá và bài không được tính điểm.")) return;
+        clearInterval(state.timerId);
+        if (user && user.role === "student") {
+          const mcTotal = state.questions.filter(q => q.type === "mcq").length;
+          db.submissions.push({
+            id: VS.uid("submissions"), studentId: user.id, kind: "exam", refId: state.exam.id,
+            title: state.exam.title, score: null, maxScore: Math.round(mcTotal * MC * 100) / 100,
+            status: "cancelled", submittedAt: VS.today(),
+            feedback: "Sinh viên đã huỷ bài làm trước khi nộp."
+          });
+          VS.save();
+        }
+        try { sessionStorage.removeItem(storeKey(state.exam.id)); } catch (e) { /* ignore */ }
+        state.phase = "intro";
+        VS.toast("Đã huỷ bài làm.", "warn");
+        renderIntro();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function finish(auto) {
+        if (state.phase !== "taking") return;
+        clearInterval(state.timerId);
+        state.phase = "result";
+        let mcCorrect = 0, mcTotal = 0;
+        const review = state.questions.map(q => {
+          if (q.type === "mcq") {
+            mcTotal++;
+            const chosen = state.answers[q.id];
+            const correct = chosen === q.answer;
+            if (correct) mcCorrect++;
+            return { q, chosen, correct };
+          }
+          return { q, essay: (state.essays[q.id] || "").trim(), answered: (state.essays[q.id] || "").trim().length > 0 };
+        });
+        const score = Math.round(mcCorrect * MC * 100) / 100;
+        const timeUsed = Math.min(state.exam.minutes * 60000, Date.now() - state.startedAt);
+        state.result = { score, mcCorrect, mcTotal, review, timeUsed, auto };
+        let saved = false;
+        if (user && user.role === "student" && !auto) {
+          const essayText = state.questions.filter(q => q.type === "essay" && (state.essays[q.id] || "").trim())
+            .map(q => `Câu ${q.id} (${q.topic}):\n${state.essays[q.id].trim()}`).join("\n\n");
+          db.submissions.push({
+            id: VS.uid("submissions"), studentId: user.id, kind: "exam", refId: state.exam.id,
+            title: state.exam.title, score, maxScore: Math.round(mcTotal * MC * 100) / 100,
+            status: "submitted", submittedAt: VS.today(),
+            feedback: `Trắc nghiệm tự động: ${mcCorrect}/${mcTotal} câu. Tự luận chờ giảng viên chấm.`,
+            essayText, answers: { ...state.answers }
+          });
+          VS.save();
+          saved = true;
+        } else if (user && user.role === "student" && auto) {
+          db.submissions.push({
+            id: VS.uid("submissions"), studentId: user.id, kind: "exam", refId: state.exam.id,
+            title: state.exam.title, score, maxScore: Math.round(mcTotal * MC * 100) / 100,
+            status: "submitted", submittedAt: VS.today(),
+            feedback: "Hết giờ — nộp tự động. " + `Trắc nghiệm: ${mcCorrect}/${mcTotal}.`,
+            essayText: "", answers: { ...state.answers }
+          });
+          VS.save();
+          saved = true;
+        }
+        state.result.saved = saved;
+        try { sessionStorage.removeItem(storeKey(state.exam.id)); } catch (e) { /* ignore */ }
+        renderResult();
+      }
+
+      function renderResult() {
+        const r = state.result;
+        const pct = Math.round((r.score / (r.mcTotal * MC)) * 100);
+        const color = pct >= 80 ? "var(--ok)" : pct >= 50 ? "var(--warn)" : "var(--danger)";
+        const reviewHTML = r.review.map((it, i) => {
+          const q = it.q;
+          if (q.type === "mcq") {
+            const cls = it.chosen === undefined ? "skip" : it.correct ? "correct" : "wrong";
+            const your = it.chosen === undefined ? "Chưa chọn" : String.fromCharCode(65 + it.chosen) + ". " + q.options[it.chosen];
+            return `<div class="rev-item ${cls}">
+              <div class="flex between mb-8" style="gap:8px;flex-wrap:wrap">
+                <b>Câu ${i + 1} · ${VS.esc(q.topic)}</b>
+                <span class="badge badge-${it.chosen === undefined ? "" : it.correct ? "ok" : "danger"}">${it.chosen === undefined ? "Bỏ qua" : it.correct ? "Đúng" : "Sai"}</span>
+              </div>
+              <p class="small">${VS.esc(q.content)}</p>
+              <p class="small mt-8"><span class="muted">Bạn chọn:</span> ${VS.esc(your)}</p>
+              ${it.correct ? "" : `<p class="small" style="color:var(--ok)"><span class="muted">Đáp án:</span> ${String.fromCharCode(65 + q.answer)}. ${VS.esc(q.options[q.answer])}</p>`}
+              <p class="xs muted mt-8">${VS.esc(q.explanation)}</p>
+            </div>`;
+          }
+          return `<div class="rev-item ${it.answered ? "correct" : "skip"}">
+            <div class="flex between mb-8" style="gap:8px;flex-wrap:wrap">
+              <b>Câu ${i + 1} · ${VS.esc(q.topic)}</b><span class="badge badge-warn">Chờ giảng viên chấm</span>
+            </div>
+            <p class="small">${VS.esc(q.content)}</p>
+            <div class="prompt-box mt-8" style="white-space:pre-wrap">${it.answered ? VS.esc(it.essay) : '<span class="muted">Bạn chưa làm câu này.</span>'}</div>
+            <details class="mt-8"><summary class="xs strong" style="cursor:pointer;color:var(--brand-2)">Đáp án tham khảo</summary>
+              <div class="prompt-box mt-8">${VS.esc(q.solution)}</div></details>
+          </div>`;
+        }).join("");
+
+        root.innerHTML = `
+          <div class="sec-head">
+            <div><span class="eyebrow">Kết quả</span><h1 style="font-size:clamp(24px,3.2vw,34px)">${VS.esc(state.exam.title)}</h1>
+            <p class="muted">${r.auto ? "Bài được nộp tự động khi hết giờ." : "Đã nộp bài."} ${r.saved ? "Kết quả đã lưu vào Tiến độ." : (user ? "" : "Bạn chưa đăng nhập nên kết quả không được lưu.")}</p></div>
+          </div>
+          <div class="card card-pad mb-16">
+            <div class="flex" style="gap:24px;align-items:center;flex-wrap:wrap">
+              <div class="score-ring" style="border:8px solid ${color};color:${color};width:116px;height:116px;font-size:30px">${pct}%</div>
+              <div style="flex:1;min-width:220px" class="grid">
+                <h3>Trắc nghiệm: ${r.score} / ${r.mcTotal * MC} điểm</h3>
+                <p class="small muted">Đúng ${r.mcCorrect}/${r.mcTotal} câu trắc nghiệm · thời gian dùng ${fmt(r.timeUsed)}. Tự luận (tối đa ${(r.review.filter(x => x.q.type === "essay").length * ESSAY_POINTS)} điểm) do giảng viên chấm.</p>
+                <div class="flex mt-8" style="gap:8px;flex-wrap:wrap">
+                  <a class="btn btn-primary btn-sm" href="exam-taking.html">Làm lại</a>
+                  <a class="btn btn-ghost btn-sm" href="my-progress.html">Xem tiến độ</a>
+                  <a class="btn btn-ghost btn-sm" href="essay-practice.html">Luyện tự luận</a>
+                </div>
+              </div>
+            </div>
+          </div>
+          <h3 class="mb-8">Xem lại từng câu</h3>
+          <div>${reviewHTML}</div>`;
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      setTimeout(renderIntro, 350);
+    })();
+  </script>
+</body>
+</html>

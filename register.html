@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Đăng ký · VectorSpace</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230e9f8a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css?v=20261126-5">
+</head>
+<body>
+  <a class="skip-link" href="#main">Bỏ qua điều hướng</a>
+  <div id="header-root"></div>
+
+  <main id="main" class="auth-wrap">
+    <div class="auth-split">
+      <aside class="auth-side side-register">
+        <div class="auth-side-floats" aria-hidden="true"><span style="top:10%;left:8%;font-size:22px">λ</span><span style="top:22%;right:10%;font-size:18px;animation-delay:1s">∑</span><span style="bottom:14%;left:12%;font-size:16px;animation-delay:2s">det</span><span style="bottom:24%;right:8%;font-size:20px;animation-delay:.5s">→</span></div>
+        <span data-mascot="nene" data-size="150" data-mood="happy"></span>
+        <div class="bubble">Tớ là Nene! Ghi danh xong, quản trị viên sẽ duyệt tài khoản cho cậu nhé.</div>
+        <h2>Một tài khoản, cả không gian Đại số tuyến tính</h2>
+        <ul class="auth-points"><li>8 bài giảng kèm mô phỏng 2D/3D</li><li>8 câu tự luận từ dễ tới rất khó</li><li>Flashcard và đề kiểm tra tính giờ</li></ul>
+      </aside>
+      <div class="auth-mini" data-mascot="nene" data-size="72"></div>
+      <div class="auth-card">
+      <div class="card card-pad" id="regCard">
+        <div class="center mb-24">
+          <h1 style="font-size:24px">Tạo tài khoản</h1>
+          <p class="muted small">Tài khoản mới sẽ ở trạng thái <b>chờ duyệt</b> cho đến khi quản trị viên phê duyệt.</p>
+        </div>
+        <div class="notice danger mb-16" id="regErr" hidden></div>
+        <form id="regForm" novalidate>
+          <div class="field" id="fName">
+            <label for="name">Họ và tên</label>
+            <input type="text" id="name" placeholder="Ví dụ: Nguyễn Văn A" autocomplete="name">
+            <span class="err">Vui lòng nhập họ tên (ít nhất 2 ký tự).</span>
+          </div>
+          <div class="field" id="fEmail">
+            <label for="email">Email</label>
+            <input type="email" id="email" placeholder="email@sinhvien.edu.vn" autocomplete="email">
+            <span class="err">Email không hợp lệ hoặc đã được sử dụng.</span>
+          </div>
+          <div class="field-row">
+            <div class="field" id="fPass">
+              <label for="password">Mật khẩu</label>
+              <input type="password" id="password" placeholder="Tối thiểu 6 ký tự" autocomplete="new-password">
+              <span class="err">Mật khẩu phải có ít nhất 6 ký tự.</span>
+            </div>
+            <div class="field" id="fPass2">
+              <label for="password2">Nhập lại mật khẩu</label>
+              <input type="password" id="password2" placeholder="Nhập lại mật khẩu" autocomplete="new-password">
+              <span class="err">Mật khẩu nhập lại không khớp.</span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="role">Bạn tham gia với vai trò</label>
+            <select id="role">
+              <option value="student">Sinh viên</option>
+              <option value="teacher">Giảng viên</option>
+            </select>
+            <span class="hint">Vai trò giảng viên cần quản trị viên xác minh trước khi kích hoạt.</span>
+          </div>
+          <div class="field" id="fTerms">
+            <label class="check"><input type="checkbox" id="terms"> Tôi đồng ý với điều khoản sử dụng và chính sách dữ liệu của VectorSpace.</label>
+            <span class="err">Bạn cần đồng ý điều khoản để tiếp tục.</span>
+          </div>
+          <button class="btn btn-primary btn-block" type="submit" id="btnReg">Đăng ký</button>
+        </form>
+        <div class="auth-foot">Đã có tài khoản? <a href="login.html">Đăng nhập</a></div>
+      </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="footer-root"></div>
+  <script src="js/data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/main.js?v=20261126-4"></script>
+  <script src="js/mascots.js"></script>
+  <script src="js/banner.js"></script>
+  <script>
+    (function () {
+      const $ = VS.$;
+      const show = (id, on) => $(id).classList.toggle("invalid", on);
+      $("#regForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const name = $("#name").value.trim();
+        const email = $("#email").value.trim().toLowerCase();
+        const pass = $("#password").value;
+        const pass2 = $("#password2").value;
+        const role = $("#role").value;
+        const db = VS.db();
+        const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && !db.users.some(u => u.email.toLowerCase() === email);
+        const okName = name.length >= 2, okPass = pass.length >= 6, okPass2 = pass === pass2, okTerms = $("#terms").checked;
+        show("#fName", !okName); show("#fEmail", !emailOk); show("#fPass", !okPass); show("#fPass2", !okPass2); show("#fTerms", !okTerms);
+        if (!(okName && emailOk && okPass && okPass2 && okTerms)) return;
+        const btn = $("#btnReg");
+        btn.disabled = true; btn.textContent = "Đang tạo tài khoản…";
+        await VS.sleep(600);
+        db.users.push({ id: VS.uid("users"), name, email, password: pass, role, status: "pending", joinedAt: VS.today(), bio: "", completedLessons: [] });
+        VS.save();
+        $("#regCard").innerHTML = `<div class="center sec-sm">
+          <div class="success-mascot" data-mascot="nene" data-size="112" data-mood="happy"></div>
+          <h2>Đăng ký thành công!</h2>
+          <p class="muted mt-8">Tài khoản <b>${VS.esc(email)}</b> đang ở trạng thái <span class="badge badge-warn">Chờ duyệt</span>.<br>Quản trị viên sẽ phê duyệt trong thời gian sớm nhất.</p>
+          <div class="flex center mt-24" style="justify-content:center;gap:10px">
+            <a class="btn btn-primary" href="login.html">Về trang đăng nhập</a>
+            <a class="btn btn-ghost" href="index.html">Trang chủ</a>
+          </div>
+          <p class="xs muted mt-16">Mẹo demo: đăng nhập admin@vs.edu.vn → Người dùng để duyệt tài khoản này ngay.</p>
+        </div>`;
+        VS.mascot.mountSlots($("#regCard"));
+        VS.toast("Đã tạo tài khoản — chờ quản trị viên duyệt.");
+      });
+    })();
+  </script>
+</body>
+</html>

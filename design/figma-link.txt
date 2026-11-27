@@ -1,0 +1,44 @@
+VECTORSPACE — LIÊN KẾT THIẾT KẾ
+
+1. BẢN THIẾT KẾ EDITABLE — QODER CANVAS
+Tệp nguồn:
+C:/Users/thanh/.qoder/projects/C--Users-thanh-Documents-Qoder-2026-11-24-765d68d6/canvases/vectorspace-design-handoff.canvas.tsx
+
+Cách mở:
+- Mở dự án VectorSpace trong Qoder.
+- Mở tệp .canvas.tsx ở đường dẫn trên.
+- Canvas hiển thị 26 màn hình, 14 luồng, 28 component và 20 trạng thái.
+
+2. BẢN HTML CHẠY ĐỘC LẬP — DÙNG ĐỂ GỬI CHO NGƯỜI KHÁC
+Tệp:
+C:/Users/thanh/Documents/Qoder/2026-11-24/765d68d6/vectorspace-canvas.html
+
+Cách dùng:
+- Mở trực tiếp bằng trình duyệt; hoặc
+- Mở thư mục bằng VS Code, bấm phải tệp HTML và chọn “Open with Live Server”.
+- Không cần cài Node.js, React hay npm package.
+
+3. GÓI ZIP BÀN GIAO
+Tệp:
+C:/Users/thanh/Documents/Qoder/2026-11-24/765d68d6/vectorspace-canvas-share.zip
+
+Gói gồm:
+- vectorspace-canvas.html
+- vectorspace-design-handoff.canvas.tsx
+- vectorspace-canvas-reading-guide.md
+- vectorspace-canvas-presentation-script.md
+
+4. LINK FIGMA CÔNG KHAI
+Chưa có link vì chưa xuất bản Figma.
+Khi có, dán link vào dòng dưới:
+[Chưa có link Figma]
+
+5. LINK QODER CANVAS CÔNG KHAI
+Chưa có link vì chưa xuất bản Canvas.
+Khi có, dán link vào dòng dưới:
+[Chưa có link Qoder Canvas]
+
+Ghi chú:
+- Trong Qoder Canvas, dùng Publish → Copy link để tạo link chia sẻ nếu tài khoản Teams/Enterprise hỗ trợ.
+- Không thay các dòng “Chưa có link” bằng URL giả hoặc link localhost vì người nhận không thể mở được trên máy khác.
+- Khi gửi bản HTML/ZIP, người nhận cần tải về và giải nén trước khi mở.

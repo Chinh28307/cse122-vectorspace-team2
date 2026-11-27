@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hỏi đáp thắc mắc · VectorSpace</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230e9f8a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css?v=20261126-5">
+  <style>
+    .qa-tag { display: inline-block; padding: 3px 9px; border-radius: 999px; background: var(--surface-2); color: var(--muted); font-size: 11.5px; border: 1px solid var(--line); }
+    .qa-tag.sel { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+    .qa-votes button { margin: 0 auto; }
+    .qa-votes b { margin-top: 2px; }
+    .qa-excerpt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .qa-detail-body { white-space: pre-wrap; line-height: 1.8; font-size: 15px; }
+    .qa-answer-text { white-space: pre-wrap; line-height: 1.75; font-size: 14.5px; }
+    .vote-on { color: var(--brand-2); border-color: var(--brand) !important; }
+    .answer-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    dialog.dlg textarea, dialog.dlg input[type="text"] { width: 100%; }
+    .qa-split > :first-child { grid-column: span 9; }
+    .qa-split > :last-child { grid-column: span 3; }
+    @media (max-width: 900px) { .qa-split > :nth-child(n) { grid-column: 1 / -1; } .qa-side { position: static !important; } }
+    .qa-side { position: sticky; top: 84px; }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Bỏ qua điều hướng</a>
+  <div id="header-root"></div>
+
+  <main id="main">
+    <section class="container" style="padding-top:34px;padding-bottom:50px">
+      <div id="qaRoot">
+        <div class="grid" style="gap:12px">
+          <div class="skeleton" style="height:40px;width:36%"></div>
+          <div class="skeleton" style="height:120px;border-radius:14px"></div>
+          <div class="skeleton" style="height:120px;border-radius:14px"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog class="dlg" id="askDlg" aria-labelledby="askTitle">
+    <form id="askForm" novalidate>
+      <div class="dlg-head"><h3 id="askTitle">Đặt câu hỏi mới</h3><button type="button" class="icon-btn" id="askClose" aria-label="Đóng">✕</button></div>
+      <div class="dlg-body">
+        <div class="field"><label for="askQTitle">Tiêu đề câu hỏi</label><input type="text" id="askQTitle" placeholder="Ví dụ: Vì sao hạng ma trận bằng số dòng khác 0?"><div class="err"></div></div>
+        <div class="field"><label for="askBody">Nội dung chi tiết</label><textarea id="askBody" rows="5" placeholder="Mô tả chỗ bạn chưa hiểu, ghi rõ bài toán…"></textarea><div class="err"></div></div>
+        <div class="field"><label for="askTags">Thẻ chủ đề (cách nhau dấu phẩy)</label><input type="text" id="askTags" placeholder="Hạng, Định thức"><div class="err"></div></div>
+        <p class="xs muted">Nêu câu hỏi cụ thể, kèm bài toán và phần bạn đã thử — sẽ được trả lời nhanh hơn.</p>
+      </div>
+      <div class="dlg-foot"><button type="button" class="btn btn-ghost btn-sm" id="askCancel">Huỷ</button><button type="submit" class="btn btn-primary btn-sm">Gửi câu hỏi</button></div>
+    </form>
+  </dialog>
+
+  <div id="footer-root"></div>
+  <script src="js/data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/main.js?v=20261126-4"></script>
+  <script src="js/mascots.js"></script>
+  <script src="js/banner.js"></script>
+  <script>
+    (function () {
+      const $ = VS.$;
+      const db = VS.db();
+      const me = VS.user();
+      const root = $("#qaRoot");
+      const votedKey = "vs_qa_voted_" + (me ? me.id : "guest");
+      let voted = (() => { try { return JSON.parse(localStorage.getItem(votedKey) || "[]"); } catch (e) { return []; } })();
+      const state = { q: "", tag: "all", status: "all", sort: "new" };
+      const userOf = (id) => db.users.find(u => u.id === id);
+      const nameOf = (id) => { const u = userOf(id); return u ? u.name : "Ẩn danh"; };
+
+      const saveVoted = () => { try { localStorage.setItem(votedKey, JSON.stringify(voted)); } catch (e) { /* quota */ } };
+      const canModerate = (q) => me && (me.id === q.authorId || me.role === "teacher" || me.role === "admin");
+
+      function allTags() { return [...new Set(db.qa.flatMap(q => q.tags || []))]; }
+
+      function filtered() {
+        let list = db.qa.slice();
+        const needle = state.q.toLowerCase().trim();
+        if (needle) list = list.filter(q => (q.title + " " + q.body).toLowerCase().includes(needle));
+        if (state.tag !== "all") list = list.filter(q => (q.tags || []).includes(state.tag));
+        if (state.status === "open") list = list.filter(q => !q.resolved);
+        if (state.status === "resolved") list = list.filter(q => q.resolved);
+        list.sort((a, b) => state.sort === "votes" ? b.votes - a.votes : (a.createdAt < b.createdAt ? 1 : -1));
+        return list;
+      }
+
+      function voteBtn(kind, id, count, qid) {
+        const key = kind + "-" + id;
+        const on = voted.includes(key);
+        return `<button class="btn btn-ghost btn-xs ${on ? "vote-on" : ""}" data-vote="${key}" data-qid="${qid}" aria-label="Bình chọn ${on ? "(đã chọn)" : ""}" aria-pressed="${on}">▲</button>
+          <b>${count}</b><div class="xs">${kind === "q" ? "bình chọn" : "hữu ích"}</div>`;
+      }
+
+      function listView() {
+        const list = filtered();
+        root.innerHTML = `
+          <div class="sec-head">
+            <div>
+              <span class="eyebrow">Cộng đồng học tập</span>
+              <h1 style="font-size:clamp(26px,3.6vw,38px);letter-spacing:-.02em">Hỏi đáp thắc mắc</h1>
+              <p class="muted">Đặt câu hỏi về bài giảng, phép biến đổi hay lỗi khi giải; bạn học và giảng viên cùng trả lời.</p>
+            </div>
+            ${me
+              ? `<button class="btn btn-primary" id="openAsk">+ Đặt câu hỏi</button>`
+              : `<a class="btn btn-primary" href="login.html?next=qa.html">Đăng nhập để hỏi</a>`}
+          </div>
+          <div class="split qa-split">
+            <div class="grid" style="gap:14px">
+              <div class="card card-pad" style="padding:14px 16px">
+                <div class="flex" style="gap:10px;flex-wrap:wrap;align-items:center">
+                  <input type="search" id="qaSearch" placeholder="Tìm câu hỏi…" style="flex:1;min-width:180px" aria-label="Tìm câu hỏi">
+                  <select id="qaStatus" aria-label="Lọc trạng thái" style="width:auto">
+                    <option value="all">Mọi trạng thái</option>
+                    <option value="open">Chưa giải đáp</option>
+                    <option value="resolved">Đã giải đáp</option>
+                  </select>
+                  <select id="qaSort" aria-label="Sắp xếp" style="width:auto">
+                    <option value="new">Mới nhất</option>
+                    <option value="votes">Nhiều bình chọn</option>
+                  </select>
+                </div>
+                <div class="flex mt-8" style="gap:6px;flex-wrap:wrap" id="tagChips">
+                  <button class="qa-tag ${state.tag === "all" ? "sel" : ""}" data-tag="all">Tất cả</button>
+                  ${allTags().map(t => `<button class="qa-tag ${state.tag === t ? "sel" : ""}" data-tag="${VS.esc(t)}">${VS.esc(t)}</button>`).join("")}
+                </div>
+              </div>
+              <div id="qaList" class="grid" style="gap:12px"></div>
+            </div>
+            <div class="grid qa-side" style="gap:14px;align-content:start">
+              <div class="card card-pad">
+                <h4 class="mb-8">Thống kê</h4>
+                <div class="grid" style="gap:8px" id="qaStats"></div>
+              </div>
+              <div class="card card-pad">
+                <h4 class="mb-8">Nên hỏi thế nào?</h4>
+                <ul class="xs muted" style="padding-left:16px;line-height:1.9;margin:0">
+                  <li>Ghi rõ bài toán / ma trận cụ thể.</li>
+                  <li>Nêu bước bạn đã làm và chỗ vướng.</li>
+                  <li>Đọc câu trả lời rồi tự làm lại.</li>
+                  <li>Tôn trọng: không spam, không quảng cáo.</li>
+                </ul>
+              </div>
+            </div>
+          </div>`;
+
+        const total = db.qa.length;
+        const resolved = db.qa.filter(q => q.resolved).length;
+        const answers = db.qa.reduce((n, q) => n + q.answers.length, 0);
+        $("#qaStats").innerHTML = `
+          <div class="flex between"><span class="small muted">Câu hỏi</span><b>${total}</b></div>
+          <div class="flex between"><span class="small muted">Đã giải đáp</span><b>${resolved}</b></div>
+          <div class="flex between"><span class="small muted">Chưa giải đáp</span><b>${total - resolved}</b></div>
+          <div class="flex between"><span class="small muted">Câu trả lời</span><b>${answers}</b></div>`;
+
+        renderItems();
+        bindListEvents();
+      }
+
+      function renderItems() {
+        const list = filtered();
+        $("#qaList").innerHTML = list.length ? list.map(q => `
+          <div class="card" style="padding:0">
+            <div class="qa-item">
+              <div class="qa-votes">${voteBtn("q", q.id, q.votes, q.id)}</div>
+              <div>
+                <div class="flex between" style="gap:8px;flex-wrap:wrap">
+                  <a class="qa-title" href="#/${q.id}">${VS.esc(q.title)}</a>
+                  ${q.resolved ? `<span class="badge badge-ok">Đã giải đáp</span>` : `<span class="badge badge-warn">Chưa giải đáp</span>`}
+                </div>
+                <p class="qa-excerpt">${VS.esc(q.body)}</p>
+                <div class="flex mt-8" style="gap:8px;flex-wrap:wrap;align-items:center">
+                  ${(q.tags || []).map(t => `<span class="qa-tag">${VS.esc(t)}</span>`).join("")}
+                  <span class="xs muted">· ${VS.esc(nameOf(q.authorId))} · ${VS.fmtDate(q.createdAt)} · ${q.answers.length} câu trả lời</span>
+                </div>
+              </div>
+            </div>
+          </div>`).join("")
+          : `<div class="empty"><div class="empty-ic">${VS.icon("search", 22)}</div><h3>Không tìm thấy câu hỏi</h3><p>Thử từ khoá khác hoặc bỏ bộ lọc.</p><button class="btn btn-ghost btn-sm mt-16" id="clearFilter">Xoá bộ lọc</button></div>`;
+        if ($("#clearFilter")) $("#clearFilter").onclick = () => { state.q = ""; state.tag = "all"; state.status = "all"; renderListOnly(); };
+        $("#qaList").querySelectorAll("[data-vote]").forEach(b => b.onclick = () => toggleVote(b.dataset.vote, b.dataset.qid, null));
+      }
+
+      function renderListOnly() {
+        const scroll = window.scrollY;
+        const search = state.q;
+        listView();
+        $("#qaSearch").value = search;
+        $("#qaStatus").value = state.status;
+        $("#qaSort").value = state.sort;
+        window.scrollTo(0, scroll);
+      }
+
+      function bindListEvents() {
+        const search = $("#qaSearch");
+        search.value = state.q;
+        search.oninput = () => { state.q = search.value; renderItems(); };
+        $("#qaStatus").onchange = (e) => { state.status = e.target.value; renderListOnly(); };
+        $("#qaSort").onchange = (e) => { state.sort = e.target.value; renderListOnly(); };
+        $("#tagChips").onclick = (e) => {
+          const b = e.target.closest("[data-tag]");
+          if (!b) return;
+          state.tag = b.dataset.tag; renderListOnly();
+        };
+        if ($("#openAsk")) $("#openAsk").onclick = openAsk;
+        root.querySelectorAll("[data-vote]").forEach(b => b.onclick = () => {
+          toggleVote(b.dataset.vote, b.dataset.qid, null);
+        });
+      }
+
+      function toggleVote(key, qid, aid) {
+        const q = db.qa.find(x => x.id === Number(qid));
+        if (!q) return;
+        let target = key.startsWith("q-") ? q : q.answers.find(a => "a-" + a.id === key);
+        if (!target) return;
+        const on = voted.includes(key);
+        target.votes += on ? -1 : 1;
+        if (on) voted = voted.filter(k => k !== key); else voted.push(key);
+        saveVoted(); VS.save();
+        if (!on) VS.toast("Đã bình chọn.");
+        if (location.hash) detailView(Number(location.hash.slice(2)), true); else renderListOnly();
+      }
+
+      function detailView(id, keepScroll) {
+        const q = db.qa.find(x => x.id === id);
+        if (!q) {
+          root.innerHTML = `<div class="empty"><div class="empty-ic">404</div><h2>Không tìm thấy câu hỏi</h2><p>Câu hỏi có thể đã bị xoá.</p><a class="btn btn-primary mt-16" href="qa.html">Về danh sách</a></div>`;
+          return;
+        }
+        const answers = q.answers.slice().sort((a, b) => (b.best - a.best) || (b.votes - a.votes));
+        const mine = me && me.id === q.authorId;
+        const scroll = window.scrollY;
+        root.innerHTML = `
+          <a class="btn btn-ghost btn-sm mb-16" href="qa.html">← Danh sách câu hỏi</a>
+          <div class="split qa-split">
+            <div class="grid" style="gap:14px">
+              <div class="card card-pad">
+                <div class="flex between mb-8" style="gap:8px;flex-wrap:wrap">
+                  <div class="flex" style="gap:6px;flex-wrap:wrap">
+                    ${q.resolved ? `<span class="badge badge-ok">Đã giải đáp</span>` : `<span class="badge badge-warn">Chưa giải đáp</span>`}
+                    ${(q.tags || []).map(t => `<span class="qa-tag">${VS.esc(t)}</span>`).join("")}
+                  </div>
+                  <div class="flex" style="gap:6px">
+                    ${canModerate(q) ? `<button class="btn btn-ghost btn-xs" id="resolveBtn">${q.resolved ? "Bỏ đánh dấu giải đáp" : "Đánh dấu đã giải đáp"}</button>` : ""}
+                  </div>
+                </div>
+                <h1 style="font-size:clamp(21px,2.6vw,28px);line-height:1.3">${VS.esc(q.title)}</h1>
+                <p class="xs muted mt-8">${VS.esc(nameOf(q.authorId))} · ${VS.fmtDate(q.createdAt)} · ${q.votes} bình chọn</p>
+                <div class="qa-detail-body mt-16">${VS.esc(q.body)}</div>
+                <div class="flex mt-16" style="gap:8px;align-items:center">
+                  <button class="btn btn-ghost btn-sm ${voted.includes("q-" + q.id) ? "vote-on" : ""}" id="voteQ">▲ Hữu ích (${q.votes})</button>
+                </div>
+              </div>
+
+              <h3 style="margin-top:6px">${answers.length} câu trả lời</h3>
+              <div class="grid" style="gap:12px" id="answerList">
+                ${answers.length ? answers.map(a => `
+                  <div class="answer ${a.best ? "best" : ""}">
+                    <div class="flex between mb-8" style="gap:8px;flex-wrap:wrap">
+                      <div class="flex" style="gap:8px;align-items:center">
+                        <span class="avatar" aria-hidden="true">${VS.initials(nameOf(a.authorId))}</span>
+                        <div><b style="font-size:13.5px">${VS.esc(nameOf(a.authorId))}</b>
+                        <div class="xs muted">${userOf(a.authorId) && userOf(a.authorId).role === "teacher" ? "Giảng viên · " : ""}${VS.fmtDate(a.createdAt)}</div></div>
+                      </div>
+                      <div class="flex" style="gap:6px;align-items:center">
+                        ${a.best ? `<span class="badge badge-ok">Hay nhất</span>` : ""}
+                        <button class="btn btn-ghost btn-xs ${voted.includes("a-" + a.id) ? "vote-on" : ""}" data-vote="a-${a.id}" data-qid="${q.id}">▲ ${a.votes}</button>
+                      </div>
+                    </div>
+                    <div class="qa-answer-text">${VS.esc(a.body)}</div>
+                    <div class="answer-actions">
+                      ${mine && !a.best ? `<button class="btn btn-ghost btn-xs" data-best="${a.id}">Chọn làm đáp án hay nhất</button>` : ""}
+                    </div>
+                  </div>`).join("")
+                : `<div class="empty"><p class="small muted">Chưa có câu trả lời. Hãy là người đầu tiên giúp bạn học này.</p></div>`}
+              </div>
+
+              <div class="card card-pad">
+                <h3 class="mb-8">Trả lời câu hỏi</h3>
+                ${me ? `
+                  <div class="field"><label for="ansBody" class="sr-only">Nội dung trả lời</label><textarea id="ansBody" rows="4" placeholder="Giải thích ngắn gọn, chỉ rõ bước biến đổi hoặc dẫn nguồn bài giảng…"></textarea><div class="err"></div></div>
+                  <div class="flex between mt-8"><span class="xs muted">Tối thiểu 20 ký tự</span><button class="btn btn-primary btn-sm" id="sendAns">Gửi trả lời</button></div>`
+                : `<div class="notice info">Bạn cần <a href="login.html?next=qa.html">đăng nhập</a> để trả lời câu hỏi.</div>`}
+              </div>
+            </div>
+            <div class="grid qa-side" style="gap:14px;align-content:start">
+              <div class="card card-pad">
+                <h4 class="mb-8">Người hỏi</h4>
+                <div class="flex" style="gap:10px;align-items:center"><span class="avatar" aria-hidden="true">${VS.initials(nameOf(q.authorId))}</span>
+                  <div><b>${VS.esc(nameOf(q.authorId))}</b><div class="xs muted">${userOf(q.authorId) ? (userOf(q.authorId).role === "teacher" ? "Giảng viên" : "Sinh viên") : ""}</div></div>
+                </div>
+              </div>
+              <div class="card card-pad">
+                <h4 class="mb-8">Câu hỏi khác</h4>
+                <div class="grid" style="gap:8px">
+                  ${db.qa.filter(x => x.id !== q.id).slice(0, 4).map(x => `<a href="#/${x.id}" class="small" style="color:var(--ink)">${VS.esc(x.title)}</a>`).join("")}
+                </div>
+              </div>
+            </div>
+          </div>`;
+
+        $("#voteQ").onclick = () => toggleVote("q-" + q.id, q.id, null);
+        root.querySelectorAll("[data-vote^='a-']").forEach(b => b.onclick = () => toggleVote(b.dataset.vote, b.dataset.qid, null));
+        if ($("#resolveBtn")) $("#resolveBtn").onclick = () => {
+          q.resolved = !q.resolved; VS.save(); VS.toast(q.resolved ? "Đã đánh dấu giải đáp." : "Đã bỏ đánh dấu."); detailView(q.id);
+        };
+        root.querySelectorAll("[data-best]").forEach(b => b.onclick = () => {
+          const aid = Number(b.dataset.best);
+          q.answers.forEach(a => (a.best = a.id === aid));
+          q.resolved = true;
+          VS.save(); VS.toast("Đã chọn đáp án hay nhất."); detailView(q.id);
+        });
+        if ($("#sendAns")) $("#sendAns").onclick = () => {
+          const ta = $("#ansBody");
+          const val = ta.value.trim();
+          if (val.length < 20) { ta.closest(".field").classList.add("invalid"); ta.closest(".field").querySelector(".err").textContent = "Câu trả lời cần ít nhất 20 ký tự."; ta.focus(); return; }
+          const nextId = q.answers.reduce((m, a) => Math.max(m, a.id), 0) + 1;
+          q.answers.push({ id: nextId, authorId: me.id, votes: 0, best: false, createdAt: VS.today(), body: val });
+          VS.save();
+          VS.toast("Đã gửi câu trả lời.");
+          detailView(q.id);
+        };
+        if (keepScroll) window.scrollTo(0, scroll);
+        else window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function openAsk() {
+        const dlg = $("#askDlg");
+        $("#askForm").reset();
+        $("#askForm").querySelectorAll(".field").forEach(f => f.classList.remove("invalid"));
+        dlg.showModal();
+        setTimeout(() => $("#askQTitle").focus(), 60);
+      }
+
+      $("#askClose").onclick = () => $("#askDlg").close();
+      $("#askCancel").onclick = () => $("#askDlg").close();
+      $("#askForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (!me) return;
+        const t = $("#askQTitle"), b = $("#askBody"), tg = $("#askTags");
+        let ok = true;
+        const setErr = (el, msg) => { const f = el.closest(".field"); f.classList.toggle("invalid", !!msg); f.querySelector(".err").textContent = msg || ""; };
+        setErr(t, t.value.trim().length < 10 ? "Tiêu đề cần ít nhất 10 ký tự." : ""); if (t.value.trim().length < 10) ok = false;
+        setErr(b, b.value.trim().length < 30 ? "Nội dung cần ít nhất 30 ký tự." : ""); if (b.value.trim().length < 30) ok = false;
+        if (!ok) return;
+        db.qa.push({
+          id: Math.max(...db.qa.map(x => x.id)) + 1, authorId: me.id, title: t.value.trim(), body: b.value.trim(),
+          tags: tg.value.split(",").map(s => s.trim()).filter(Boolean).slice(0, 4),
+          votes: 0, resolved: false, createdAt: VS.today(), answers: []
+        });
+        VS.save();
+        $("#askDlg").close();
+        VS.toast("Đã đăng câu hỏi.");
+        location.hash = "";
+        render();
+      });
+
+      function render() {
+        const m = location.hash.match(/^#\/(\d+)$/);
+        if (m) detailView(Number(m[1])); else listView();
+      }
+      window.addEventListener("hashchange", render);
+      setTimeout(render, 300);
+    })();
+  </script>
+</body>
+</html>

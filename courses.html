@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Khóa học · VectorSpace</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230e9f8a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css?v=20261126-5">
+</head>
+<body>
+  <a class="skip-link" href="#main">Bỏ qua điều hướng</a>
+  <div id="header-root"></div>
+
+  <main id="main">
+    <section class="container" style="padding-top:38px">
+      <div class="sec-head">
+        <div>
+          <span class="eyebrow">Khóa học</span>
+          <h1 style="font-size:clamp(26px,3.6vw,38px);letter-spacing:-.02em">Danh sách khóa học</h1>
+          <p class="muted">Vào học ngay các bài giảng trực quan.</p>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="search">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          <input type="search" id="q" placeholder="Tìm khóa học, mã môn…" aria-label="Tìm khóa học">
+        </div>
+        <select id="semester" aria-label="Lọc theo học kỳ" style="max-width:220px">
+          <option value="">Tất cả học kỳ</option>
+          <option value="HKI">Học kỳ I</option>
+          <option value="HKII">Học kỳ II</option>
+        </select>
+        <select id="status" aria-label="Lọc theo trạng thái" style="max-width:200px">
+          <option value="">Mọi trạng thái</option>
+          <option value="active">Đang hoạt động</option>
+          <option value="draft">Bản nháp</option>
+          <option value="archived">Lưu trữ</option>
+        </select>
+        <span class="small muted" id="count"></span>
+      </div>
+
+      <div class="grid auto-2" id="courseGrid">
+        <div class="card card-pad"><div class="skeleton h-40"></div><div class="skeleton h-14"></div><div class="skeleton h-14" style="width:70%"></div></div>
+        <div class="card card-pad"><div class="skeleton h-40"></div><div class="skeleton h-14"></div><div class="skeleton h-14" style="width:60%"></div></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="footer-root"></div>
+  <script src="js/data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/main.js?v=20261126-4"></script>
+  <script src="js/mascots.js"></script>
+  <script src="js/banner.js"></script>
+  <script>
+    (function () {
+      const $ = VS.$;
+      const grid = $("#courseGrid");
+      const session = VS.session.get();
+
+      function render() {
+        const db = VS.db();
+        const q = $("#q").value.trim().toLowerCase();
+        const sem = $("#semester").value;
+        const st = $("#status").value;
+        const list = db.courses.filter(c =>
+          (!q || (c.title + " " + c.code).toLowerCase().includes(q)) &&
+          (!sem || c.semester.startsWith(sem)) &&
+          (!st || c.status === st)
+        );
+        $("#count").textContent = list.length + " khóa học";
+        if (!list.length) {
+          grid.innerHTML = `<div class="card empty" style="grid-column:1/-1">
+            <div class="empty-ic">🔍</div><h3>Không tìm thấy khóa học phù hợp</h3>
+            <p>Thử xóa bộ lọc hoặc tìm với từ khóa khác.</p>
+            <button class="btn btn-ghost btn-sm mt-16" onclick="document.getElementById('q').value='';document.getElementById('semester').value='';document.getElementById('status').value='';window.__renderCourses()">Xóa bộ lọc</button>
+          </div>`;
+          return;
+        }
+        grid.innerHTML = list.map(c => {
+          const chapters = db.chapters.filter(ch => ch.courseId === c.id).sort((a, b) => a.order - b.order);
+          const lessons = db.lessons.filter(l => l.courseId === c.id);
+          const published = lessons.filter(l => l.status === "published");
+          const lecturer = db.users.find(u => u.id === c.lecturerId);
+          const syllabus = chapters.map(ch => {
+            const ls = lessons.filter(l => l.chapterId === ch.id).sort((a, b) => a.order - b.order);
+            return `<div style="margin-bottom:12px">
+              <div class="flex between"><b class="small">${ch.order}. ${ch.title}</b><span class="xs muted">${ls.length} bài</span></div>
+              ${ls.map(l => `<a class="small" style="display:flex;justify-content:space-between;gap:10px;padding:6px 0 6px 14px;color:var(--ink)" href="lesson-view.html?id=${l.id}">
+                <span>${l.status === "published" ? "▶" : "🔒"} ${l.title}</span>
+                ${VS.badge(l.status)}
+              </a>`).join("")}
+            </div>`;
+          }).join("");
+          return `<div class="card card-pad card-hover">
+            <div class="flex between mb-8">
+              <span class="badge badge-${c.accent === "accent" ? "accent" : c.accent === "warn" ? "warn" : "brand"}">${c.code}</span>
+              ${VS.badge(c.status)}
+            </div>
+            <h3 style="font-size:19px">${c.title}</h3>
+            <p class="muted small mt-8">${c.summary}</p>
+            <div class="flex flex-wrap xs muted mt-16" style="gap:14px">
+              <span>📚 ${lessons.length} bài giảng (${published.length} xuất bản)</span>
+              <span>🎓 ${c.students} sinh viên</span>
+              <span>👨‍🏫 ${lecturer ? lecturer.name : "—"}</span>
+              <span>🗓 ${c.semester} · ${c.credits} TC</span>
+            </div>
+            <div class="flex mt-16" style="gap:8px;flex-wrap:wrap">
+              <a class="btn btn-primary btn-sm" href="lesson-view.html?id=${(published[0] || lessons[0] || {}).id || 1}">Vào học</a>
+              <button class="btn btn-ghost btn-sm" data-enroll="${c.id}">Ghi danh</button>
+            </div>
+            <details style="margin-top:14px">
+              <summary class="small strong" style="cursor:pointer;color:var(--brand-2)">Xem syllabus (${chapters.length} chương)</summary>
+              <div class="mt-16">${syllabus || '<span class="muted small">Chưa có chương.</span>'}</div>
+            </details>
+          </div>`;
+        }).join("");
+      }
+
+      window.__renderCourses = render;
+      ["input", "change"].forEach(ev => {
+        $("#q").addEventListener(ev, render);
+        $("#semester").addEventListener(ev, render);
+        $("#status").addEventListener(ev, render);
+      });
+      grid.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-enroll]");
+        if (!b) return;
+        if (!session) { location.href = "login.html?next=courses.html"; return; }
+        if (session.role === "teacher" || session.role === "admin") { VS.toast("Vai trò của bạn không cần ghi danh khóa học.", "err"); return; }
+        b.textContent = "Đã ghi danh ✓"; b.disabled = true;
+        VS.toast("Ghi danh thành công (mô phỏng) — xem tiến độ tại mục Tiến độ.");
+      });
+
+      setTimeout(render, 450);
+    })();
+  </script>
+</body>
+</html>

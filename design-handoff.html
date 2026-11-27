@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gói bàn giao thiết kế · VectorSpace</title>
+  <link rel="icon" href="assets/brand/vectorspace-mark.svg">
+  <link rel="stylesheet" href="css/style.css?v=20261126-5">
+  <style>
+    .dh-hero { padding: 54px 0 30px; display: grid; grid-template-columns: repeat(var(--grid-columns), minmax(0,1fr)); column-gap: 40px; align-items: center; }
+    .dh-hero > :first-child { grid-column: span 7; }
+    .dh-hero > :last-child { grid-column: span 5; }
+    .dh-hero h1 { font-size: clamp(32px,5vw,52px); line-height: 1.08; letter-spacing: -.045em; margin: 8px 0 16px; }
+    .dh-hero p { color: var(--muted); max-width: 650px; font-size: 16px; }
+    .dh-mark { width: 170px; height: 170px; margin: auto; filter: drop-shadow(0 18px 30px color-mix(in srgb, var(--brand) 22%, transparent)); }
+    .dh-stat-val { font-size: 28px; font-weight: 800; letter-spacing: -.02em; }
+    .dh-toolbar { position: sticky; top: 64px; z-index: 20; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(10px); padding: 14px 0; display: flex; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+    .dh-filter { border: 1px solid var(--line); background: var(--surface); color: var(--muted); border-radius: 999px; padding: 7px 14px; font: 600 13px var(--font); cursor: pointer; }
+    .dh-filter.active { color: var(--surface); background: var(--ink); border-color: var(--ink); }
+    .dh-mock-grid { display: grid; grid-template-columns: repeat(var(--grid-columns), minmax(0,1fr)); gap: 22px; padding: 24px 0 52px; }
+    .dh-mock { grid-column: span 6; min-width: 0; }
+    .dh-mock[hidden] { display: none; }
+    .dh-mock-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+    .dh-mock-head h3 { font-size: 15px; }
+    .dh-mock-head code { font: 11px var(--mono); color: var(--muted); }
+    .dh-shots { display: grid; grid-template-columns: 1.35fr .75fr; gap: 12px; align-items: start; }
+    .dh-shot { background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+    .dh-shot img { display: block; width: 100%; height: auto; background: var(--surface-2); }
+    .dh-shot.mobile img { aspect-ratio: 390/844; object-fit: cover; object-position: top; }
+    .dh-shot-label { font: 11px var(--mono); color: var(--muted); padding: 7px 10px; border-top: 1px solid var(--line); }
+    .dh-doc-grid { padding-bottom: 52px; }
+    .dh-doc { height: 100%; display: flex; flex-direction: column; gap: 9px; }
+    .dh-doc h3 { font-size: 16px; }
+    .dh-doc p { color: var(--muted); font-size: 13px; }
+    .dh-doc a { margin-top: auto; font-weight: 700; }
+    .dh-mascots { display: grid; grid-template-columns: repeat(var(--grid-columns), minmax(0,1fr)); gap: 18px; }
+    .dh-mascots > * { grid-column: span 2; }
+    .dh-mascot { text-align: center; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 8px; }
+    .dh-mascot img { width: 112px; height: 112px; margin: auto; }
+    .dh-mascot b { display: block; font-size: 13px; margin-top: 6px; }
+    .dh-grid-demo { display: grid; grid-template-columns: repeat(var(--grid-columns), minmax(0,1fr)); gap: 18px; }
+    .dh-grid-demo > span { height: 66px; border-radius: 9px; background: linear-gradient(135deg,var(--brand-soft),var(--accent-soft)); display: grid; place-items: center; font: 11px var(--mono); color: var(--muted); border: 1px solid var(--line); }
+    .dh-note { background: var(--brand-soft); border: 1px solid color-mix(in srgb,var(--brand) 25%,var(--line)); border-radius: 14px; padding: 18px 22px; }
+    @media (max-width: 980px) {
+      .dh-hero > :nth-child(n) { grid-column: 1 / -1; }
+      .dh-mark { width: 120px; height: 120px; margin: 20px auto 0; }
+      .dh-mock { grid-column: 1 / -1; }
+      .dh-mascots > :nth-child(n) { grid-column: span 4; }
+    }
+    @media (max-width: 720px) {
+      .dh-toolbar { top: 60px; }
+      .dh-mock { grid-column: 1 / -1; }
+      .dh-shots { grid-template-columns: 1fr; }
+      .dh-shot.mobile { max-width: 230px; margin: auto; }
+      .dh-mascots > :nth-child(n) { grid-column: span 6; }
+      .dh-grid-demo { gap: 8px; }
+      .dh-grid-demo > span { height: 46px; font-size: 9px; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Bỏ qua điều hướng</a>
+  <header class="site-header">
+    <div class="container header-in">
+      <a class="brand" href="index.html"><span class="brand-mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 18V6M4 18H20M4 18L18 6M4 18L20 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><span>VectorSpace<small>CSE122 · Nhóm 3</small></span></a>
+      <div class="header-right"><a class="btn btn-ghost btn-sm" href="index.html">Mở website</a><a class="btn btn-primary btn-sm" href="docs/design-handoff.md">Mục lục bàn giao</a></div>
+    </div>
+  </header>
+  <main id="main">
+    <section class="container">
+      <div class="dh-hero">
+        <div>
+          <span class="eyebrow">Design handoff · v1.2 · 26/11/2026</span>
+          <h1>Gói bàn giao thiết kế<br>12 cột, 25 màn hình.</h1>
+          <p>Wireframe, mockup desktop/mobile, trạng thái giao diện, token, component và bảng CSV được rút từ chính website VectorSpace.</p>
+          <div class="flex flex-wrap mt-24"><a class="btn btn-primary" href="#mockups">Xem mockup</a><a class="btn btn-ghost" href="docs/state-board.html">Bảng trạng thái</a><a class="btn btn-soft" href="docs/tables/screens.csv">Tải bảng màn hình</a></div>
+        </div>
+        <div><img class="dh-mark" src="assets/brand/vectorspace-mark.svg" alt="Biểu tượng VectorSpace"></div>
+      </div>
+      <div class="grid cols-4 mb-24">
+        <div class="card card-pad"><div class="dh-stat-val">25</div><div class="small muted">màn hình được kiểm kê</div></div>
+        <div class="card card-pad"><div class="dh-stat-val">14</div><div class="small muted">luồng người dùng</div></div>
+        <div class="card card-pad"><div class="dh-stat-val">28</div><div class="small muted">component tối thiểu</div></div>
+        <div class="card card-pad"><div class="dh-stat-val">12</div><div class="small muted">cột thật trong CSS</div></div>
+      </div>
+      <div class="dh-note mb-24"><b>Điểm bàn giao:</b> mọi layout chính dùng `repeat(12, minmax(0, 1fr))`; desktop 1440, tablet 768 và mobile 390 đều giữ lưới 12 cột, chỉ thay đổi span. Ảnh dưới đây là capture từ website thật, không phải mockup vẽ lại.</div>
+    </section>
+
+    <section class="container" id="grid">
+      <div class="sec-head"><div><span class="eyebrow">Layout system</span><h2>Thước đo 12 cột</h2><p class="muted">Max-width 1180 · margin 22 · gutter 18 · content 1136 · mỗi cột 78.17px tại 1440.</p></div><a class="btn btn-ghost btn-sm" href="docs/wireframes.md">Xem quy định wireframe</a></div>
+      <div class="dh-grid-demo mb-24" aria-label="Minh họa mười hai cột"><span>01</span><span>02</span><span>03</span><span>04</span><span>05</span><span>06</span><span>07</span><span>08</span><span>09</span><span>10</span><span>11</span><span>12</span></div>
+    </section>
+
+    <section class="container" id="mockups">
+      <div class="sec-head"><div><span class="eyebrow">Reference</span><h2>Mockup desktop &amp; responsive</h2><p class="muted">Bộ ảnh viewport 1440×1000 và 390×844. Chọn nhóm vai trò để lọc.</p></div></div>
+      <div class="dh-toolbar" role="group" aria-label="Lọc màn hình theo vai trò">
+        <button class="dh-filter active" data-filter="all">Tất cả · 25</button>
+        <button class="dh-filter" data-filter="guest">Khách · 14</button>
+        <button class="dh-filter" data-filter="student">Sinh viên · 4</button>
+        <button class="dh-filter" data-filter="teacher">Giảng viên · 4</button>
+        <button class="dh-filter" data-filter="admin">Quản trị · 3</button>
+      </div>
+      <div class="dh-mock-grid" id="mockGrid"></div>
+    </section>
+
+    <section class="container">
+      <div class="sec-head"><div><span class="eyebrow">States</span><h2>Tải · rỗng · lỗi · chờ · thành công</h2><p class="muted">Bảng mẫu dùng class và token thật của website.</p></div><a class="btn btn-ghost btn-sm" href="assets/mockups/states/state-board-desktop.png">Ảnh bảng trạng thái</a></div>
+      <div class="grid cols-2 mb-24">
+        <a class="card card-hover" href="docs/state-board.html"><img src="assets/mockups/states/state-board-desktop.png" alt="Bảng trạng thái desktop" loading="lazy" style="width:100%;border-radius:14px 14px 0 0"></a>
+        <a class="card card-pad dh-doc" href="docs/states.md"><span class="eyebrow">State matrix</span><h3>Quy ước hành vi từng trạng thái</h3><p>Copy mẫu, tín hiệu thị giác, hành vi, accessibility và ma trận cho cả 25 màn hình.</p><a>Đọc tài liệu trạng thái →</a></a>
+      </div>
+    </section>
+
+    <section class="container">
+      <div class="sec-head"><div><span class="eyebrow">Characters</span><h2>Shin và nhóm bạn</h2><p class="muted">SVG độc lập, có animation và chế độ giảm chuyển động.</p></div><a class="btn btn-ghost btn-sm" href="assets/brand/">Thư mục brand</a></div>
+      <div class="dh-mascots mb-24">
+        <div class="dh-mascot"><img src="assets/brand/shin.svg" alt="Shin"><b>Shin · dẫn đường</b></div>
+        <div class="dh-mascot"><img src="assets/brand/pencil.svg" alt="Bút Chì"><b>Bút Chì · giải thích</b></div>
+        <div class="dh-mascot"><img src="assets/brand/kazama.svg" alt="Kazama"><b>Kazama · thử thách</b></div>
+        <div class="dh-mascot"><img src="assets/brand/nene.svg" alt="Nene"><b>Nene · chào mừng</b></div>
+        <div class="dh-mascot"><img src="assets/brand/bo.svg" alt="Bo"><b>Bo · lỗi nhẹ</b></div>
+      </div>
+    </section>
+
+    <section class="container">
+      <div class="sec-head"><div><span class="eyebrow">Documentation</span><h2>Tài liệu &amp; bảng dữ liệu</h2><p class="muted">Mở trực tiếp hoặc import CSV vào công cụ thiết kế.</p></div></div>
+      <div class="grid cols-3 dh-doc-grid">
+        <a class="card card-pad dh-doc" href="docs/sitemap.md"><span class="eyebrow">01 · Routes</span><h3>Sơ đồ trang</h3><p>Mermaid, cây route, menu theo vai trò, deep-link và quy tắc redirect.</p><a>Xem sơ đồ →</a></a>
+        <a class="card card-pad dh-doc" href="docs/user-flows.md"><span class="eyebrow">02 · Flows</span><h3>Luồng người dùng</h3><p>14 luồng gồm nhánh lỗi, dữ liệu thay đổi và bảng prototype.</p><a>Xem luồng →</a></a>
+        <a class="card card-pad dh-doc" href="docs/screen-list.md"><span class="eyebrow">03 · Inventory</span><h3>Bảng kiểm kê màn hình</h3><p>25 màn hình, vai trò, chức năng, component và trạng thái bắt buộc.</p><a>Xem kiểm kê →</a></a>
+        <a class="card card-pad dh-doc" href="docs/wireframes.md"><span class="eyebrow">04 · Wireframe</span><h3>Khung 12 cột</h3><p>Thước đo, span, ASCII wireframe và yêu cầu frame desktop/mobile.</p><a>Xem wireframe →</a></a>
+        <a class="card card-pad dh-doc" href="docs/components.md"><span class="eyebrow">05 · Components</span><h3>Thành phần tối thiểu</h3><p>Button, form, card, table, dialog, mascot, banner và accessibility.</p><a>Xem component →</a></a>
+        <a class="card card-pad dh-doc" href="docs/states.md"><span class="eyebrow">06 · States</span><h3>Trạng thái giao diện</h3><p>Loading, empty, error, pending, success, disabled và confirm.</p><a>Xem trạng thái →</a></a>
+        <a class="card card-pad dh-doc" href="docs/figma-canvas-guide.md"><span class="eyebrow">07 · Import</span><h3>Figma / Canvas guide</h3><p>Cách dựng variables, Auto Layout, prototype và dùng ảnh tham chiếu.</p><a>Xem hướng dẫn →</a></a>
+        <a class="card card-pad dh-doc" href="docs/tables/screens.csv"><span class="eyebrow">08 · CSV</span><h3>Bảng màn hình</h3><p>Import trực tiếp 25 dòng màn hình vào bảng thiết kế.</p><a>Tải screens.csv →</a></a>
+        <a class="card card-pad dh-doc" href="docs/tables/design-tokens.csv"><span class="eyebrow">09 · Tokens</span><h3>Bảng design token</h3><p>Màu sáng/tối, spacing, radius, typography, grid và shadow.</p><a>Tải tokens.csv →</a></a>
+      </div>
+      <div class="flex flex-wrap mb-24" style="gap:10px"><a class="btn btn-soft" href="docs/tables/user-flows.csv">user-flows.csv</a><a class="btn btn-soft" href="docs/tables/components.csv">components.csv</a><a class="btn btn-soft" href="docs/tables/states.csv">states.csv</a><a class="btn btn-soft" href="docs/tables/grid-layouts.csv">grid-layouts.csv</a></div>
+    </section>
+  </main>
+  <footer class="site-footer"><div class="container footer-in"><div><a class="brand" href="index.html">VectorSpace</a><p class="small muted mt-8">Gói bàn giao thiết kế cho CSE122 · Nhóm 3.</p></div><div><h4>Tài liệu</h4><a href="docs/design-handoff.md">Mục lục</a><a href="docs/screen-list.md">Màn hình</a></div><div><h4>Thiết kế</h4><a href="docs/wireframes.md">Wireframe</a><a href="docs/components.md">Component</a></div><div><h4>Phiên bản</h4><p class="small muted">v1.1<br>26/11/2026</p></div></div></footer>
+  <script>
+    const screens = [
+      ["index","Trang chủ","guest"],["courses","Khóa học","guest"],["vector-visual","Phòng lab 3D","guest"],
+      ["lesson-view","Bài giảng","guest"],["matrix-practice","Máy tính ma trận","guest"],["exam-taking","Đề kiểm tra","guest"],
+      ["essay-practice","Tự luận","guest"],["flashcards","Flashcards","guest"],["qa","Hỏi đáp","guest"],
+      ["login","Đăng nhập","guest"],["register","Đăng ký","guest"],["forgot-password","Quên mật khẩu","guest"],
+      ["403","Không có quyền","guest"],["404","Không tìm thấy","guest"],["my-progress","Tiến độ","student"],
+      ["lesson-editor","Soạn bài giảng","teacher"],["assignment-manager","Quản lý bài tập/đề","teacher"],
+      ["grading","Chấm bài","teacher"],["class-stats","Thống kê lớp","teacher"],["admin-users","Người dùng","admin"],
+      ["admin-courses","Khóa học & chương","admin"],["admin-dashboard","Dashboard quản trị","admin"],
+      ["profile","Hồ sơ","student"],["settings","Cài đặt","student"],["notifications","Thông báo","student"]
+    ];
+    document.getElementById("mockGrid").innerHTML = screens.map((s,i) => `<article class="dh-mock" data-role="${s[2]}">
+      <div class="dh-mock-head"><h3>VS-${String(i+1).padStart(2,"0")} · ${s[1]}</h3><code>${s[0]}</code></div>
+      <div class="dh-shots"><div class="dh-shot"><img src="assets/mockups/desktop/${s[0]}-desktop.png" alt="${s[1]} desktop" loading="lazy"><div class="dh-shot-label">DESKTOP · 1440×1000</div></div><div class="dh-shot mobile"><img src="assets/mockups/mobile/${s[0]}-mobile.png" alt="${s[1]} mobile" loading="lazy"><div class="dh-shot-label">MOBILE · 390×844</div></div></div>
+    </article>`).join("");
+    document.querySelectorAll(".dh-filter").forEach(btn => btn.addEventListener("click", () => {
+      document.querySelectorAll(".dh-filter").forEach(b => b.classList.toggle("active", b === btn));
+      const role = btn.dataset.filter;
+      document.querySelectorAll(".dh-mock").forEach(card => card.hidden = role !== "all" && card.dataset.role !== role);
+    }));
+  </script>
+</body>
+</html>

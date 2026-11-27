@@ -1,0 +1,19 @@
+id,name,class,desktop_columns,desktop_gutter,tablet_behavior,mobile_behavior,max_width,margin,used_by
+GRID-01,Container,.container,12,18,12 cột stack split,12 cột stack,1180,22,Toàn site
+GRID-02,Nested grid,.vs-grid,12,18,Tương tự,12 cột,100%,0,Bảng component
+GRID-03,Span utility,.vs-col-1…12,1…12,18,Đổi span theo nội dung,Tránh span 1–3 cho text dài,100%,0,Custom layout
+GRID-04,Two cards,.grid.cols-2,6+6,18,6+6,12+12,100%,0,Q&A;settings
+GRID-05,Three cards,.grid.cols-3,4+4+4,18,4+4+4,12+12,100%,0,Khóa;KPI nhỏ
+GRID-06,Four cards,.grid.cols-4,3+3+3+3,18,6+6,12+12,100%,0,KPI
+GRID-07,Main sidebar,.split,8+4,22,12+12,12+12,100%,0,Nhiều trang
+GRID-08,Left navigation,.split-side,3+9,22,12+12,12+12,100%,0,Bài giảng
+GRID-09,Hero,.hero,6+6,44,12+12,12+12,1136,0,Trang chủ
+GRID-10,Authentication,.auth-split,5+7,22,12+12,12+12,1180,22,Login;register;forgot
+GRID-11,Footer,.footer-in,4+3+3+2,22,6+6,12+12,1180,22,Toàn site
+GRID-12,Crew,.crew-grid,4+4+4+6+6,18,6+6,6+6,100%,0,5 nhân vật
+GRID-13,Grading,.gr-split,6+6,22,12+12,12+12,100%,0,Chấm bài
+GRID-14,Class stats,.cs-split/.cs-charts,7+5/6+6,22,Stack,Stack,100%,0,Thống kê
+GRID-15,Essay and editor,.ep-split/.le-split,4+8,22,Stack,Stack,100%,0,Tự luận;soạn bài
+GRID-16,Exam,.ex-split,9+3,22,Stack,Stack,100%,0,Đề kiểm tra
+GRID-17,Flashcards and QA,.fl-split/.qa-split,9+3,22,Stack,Stack,100%,0,Flashcards;Q&A
+GRID-18,Admin dashboard,.dash-split,8+4,22,Stack,Stack,100%,0,Dashboard AD

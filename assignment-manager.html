@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quản lý bài tập &amp; đề · VectorSpace</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230e9f8a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css?v=20261126-5">
+  <style>
+    .am-toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+    .am-toolbar .search { flex: 1; min-width: 180px; }
+    .am-toolbar select { width: auto; }
+    .q-row { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; margin-bottom: 6px; font-size: 13px; }
+    .q-row input { margin-top: 2px; accent-color: var(--brand); }
+    .q-row .q-txt { flex: 1; min-width: 0; }
+    .q-row .q-txt .muted { font-size: 11.5px; }
+    .q-picker { max-height: 260px; overflow: auto; padding-right: 4px; }
+    .table-actions { display: flex; gap: 4px; justify-content: flex-end; flex-wrap: wrap; }
+    .tbl td.actions { text-align: right; }
+  </style>
+</head>
+<body data-auth="teacher,admin">
+  <a class="skip-link" href="#main">Bỏ qua điều hướng</a>
+  <div id="header-root"></div>
+
+  <main id="main">
+    <section class="container" style="padding-top:34px;padding-bottom:50px">
+      <div class="sec-head">
+        <div>
+          <span class="eyebrow">Giảng viên</span>
+          <h1 style="font-size:clamp(26px,3.6vw,38px);letter-spacing:-.02em">Bài tập &amp; ngân hàng đề</h1>
+          <p class="muted">Tạo bài tập, đề kiểm tra và quản lý câu hỏi trắc nghiệm/tự luận dùng chung.</p>
+        </div>
+        <span class="badge badge-info" id="amTotal"></span>
+      </div>
+
+      <div class="tabs mb-16" id="amTabs">
+        <button class="active" data-tab="assignments">Bài tập</button>
+        <button data-tab="exams">Đề kiểm tra</button>
+        <button data-tab="questions">Ngân hàng câu hỏi</button>
+      </div>
+      <div id="tabPanel"></div>
+    </section>
+  </main>
+
+  <dialog class="dlg" id="formDlg" aria-labelledby="dlgTitle">
+    <form id="dlgForm" novalidate>
+      <div class="dlg-head"><h3 id="dlgTitle">Biểu mẫu</h3><button type="button" class="icon-btn" id="dlgX" aria-label="Đóng">✕</button></div>
+      <div class="dlg-body" id="dlgBody"></div>
+      <div class="dlg-foot"><button type="button" class="btn btn-ghost btn-sm" id="dlgCancel">Huỷ</button><button type="submit" class="btn btn-primary btn-sm" id="dlgSave">Lưu</button></div>
+    </form>
+  </dialog>
+
+  <div id="footer-root"></div>
+  <script src="js/data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/main.js?v=20261126-4"></script>
+  <script src="js/mascots.js"></script>
+  <script src="js/banner.js"></script>
+  <script>
+    (function () {
+      const $ = VS.$;
+      const db = VS.db();
+      const state = { tab: "assignments", aq: "", at: "all", as: "all", eq: "", qq: "", qt: "all", qd: "all" };
+      const qText = (q) => q.content.replace(/\s+/g, " ").slice(0, 90);
+      const typeBadge = (t) => VS.badge(t === "trac_nghiem" ? "trac_nghiem" : "tu_luan");
+      const qTypeLabel = (type) => type === "mcq" ? "Trắc nghiệm" : "Tự luận";
+      const lessonName = (id) => { const l = db.lessons.find(x => x.id === id); return l ? l.title : "—"; };
+      const subCount = (a) => db.submissions.filter(s => s.kind === "assignment" && s.refId === a.id).length;
+      const examAttempts = (e) => db.submissions.filter(s => s.kind === "exam" && s.refId === e.id).length;
+
+      /* ---------------- Dialog ---------------- */
+      const dlg = $("#formDlg"), dlgForm = $("#dlgForm");
+      function openForm(title, body, onSubmit, saveLabel) {
+        $("#dlgTitle").textContent = title;
+        $("#dlgBody").innerHTML = body;
+        $("#dlgSave").textContent = saveLabel || "Lưu";
+        dlgForm.onsubmit = (e) => { e.preventDefault(); onSubmit(); };
+        dlg.showModal();
+      }
+      $("#dlgX").onclick = $("#dlgCancel").onclick = () => dlg.close();
+      const err = (el, msg) => { const f = el.closest(".field"); if (!f) return; f.classList.toggle("invalid", !!msg); const e = f.querySelector(".err"); if (e) e.textContent = msg || ""; };
+
+      /* ---------------- Tabs ---------------- */
+      function render() {
+        VS.$$("#amTabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === state.tab));
+        const total = db.assignments.length + db.exams.length + db.questions.length;
+        $("#amTotal").textContent = `${db.assignments.length} bài tập · ${db.exams.length} đề · ${db.questions.length} câu hỏi`;
+        if (state.tab === "assignments") renderAssignments();
+        else if (state.tab === "exams") renderExams();
+        else renderQuestions();
+        void total;
+      }
+      $("#amTabs").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-tab]");
+        if (!b) return;
+        state.tab = b.dataset.tab;
+        render();
+      });
+
+      /* ---------------- Bài tập ---------------- */
+      function renderAssignments() {
+        const needle = state.aq.toLowerCase().trim();
+        let list = db.assignments.slice();
+        if (needle) list = list.filter(a => a.title.toLowerCase().includes(needle));
+        if (state.at !== "all") list = list.filter(a => a.type === state.at);
+        if (state.as !== "all") list = list.filter(a => a.status === state.as);
+        $("#tabPanel").innerHTML = `
+          <div class="am-toolbar">
+            <input type="search" class="search" id="aSearch" placeholder="Tìm bài tập…" value="${VS.esc(state.aq)}" aria-label="Tìm bài tập">
+            <select id="aType" aria-label="Loại bài tập"><option value="all">Mọi loại</option><option value="trac_nghiem" ${state.at === "trac_nghiem" ? "selected" : ""}>Trắc nghiệm</option><option value="tu_luan" ${state.at === "tu_luan" ? "selected" : ""}>Tự luận</option></select>
+            <select id="aStatus" aria-label="Trạng thái"><option value="all">Mọi trạng thái</option><option value="open" ${state.as === "open" ? "selected" : ""}>Đang mở</option><option value="closed" ${state.as === "closed" ? "selected" : ""}>Đã đóng</option></select>
+            <button class="btn btn-primary btn-sm" id="newAssignment">+ Tạo bài tập</button>
+          </div>
+          <div class="card" style="padding:0;overflow:hidden">
+            <div class="table-wrap"><table class="tbl">
+              <thead><tr><th>Tiêu đề</th><th>Bài học</th><th>Loại</th><th>Độ khó</th><th>Hạn nộp</th><th>Trạng thái</th><th>Đã nộp</th><th></th></tr></thead>
+              <tbody>${list.length ? list.map(a => `<tr>
+                <td><b>${VS.esc(a.title)}</b><div class="xs muted">${a.questionIds.length} câu hỏi</div></td>
+                <td class="small muted">${VS.esc(lessonName(a.lessonId))}</td>
+                <td>${typeBadge(a.type)}</td>
+                <td>${VS.badge(a.difficulty)}</td>
+                <td class="small muted">${VS.fmtDate(a.dueDate)}</td>
+                <td>${VS.badge(a.status)}</td>
+                <td>${subCount(a)}</td>
+                <td class="actions"><div class="table-actions">
+                  <button class="btn btn-ghost btn-xs" data-edit="${a.id}">Sửa</button>
+                  <button class="btn btn-ghost btn-xs" data-toggle="${a.id}">${a.status === "open" ? "Đóng" : "Mở"}</button>
+                  <button class="btn btn-ghost btn-xs" data-del="${a.id}" style="color:var(--danger)">Xoá</button>
+                </div></td>
+              </tr>`).join("") : `<tr><td colspan="8"><div class="empty" style="padding:26px"><p class="small muted">Không có bài tập phù hợp.</p></div></td></tr>`}</tbody>
+            </table></div>
+          </div>`;
+        $("#aSearch").oninput = (e) => {
+          state.aq = e.target.value; renderAssignments();
+          const el = $("#aSearch"); el.focus(); el.setSelectionRange(el.value.length, el.value.length);
+        };
+        $("#aType").onchange = (e) => { state.at = e.target.value; renderAssignments(); };
+        $("#aStatus").onchange = (e) => { state.as = e.target.value; renderAssignments(); };
+        $("#newAssignment").onclick = () => assignmentForm(null);
+        VS.$$("#tabPanel [data-edit]").forEach(b => b.onclick = () => assignmentForm(Number(b.dataset.edit)));
+        VS.$$("#tabPanel [data-toggle]").forEach(b => b.onclick = () => {
+          const a = db.assignments.find(x => x.id === Number(b.dataset.toggle));
+          a.status = a.status === "open" ? "closed" : "open";
+          VS.save(); render(); VS.toast(`Đã ${a.status === "open" ? "mở" : "đóng"} bài tập.`);
+        });
+        VS.$$("#tabPanel [data-del]").forEach(b => b.onclick = () => {
+          const a = db.assignments.find(x => x.id === Number(b.dataset.del));
+          if (!confirm(`Xoá bài tập “${a.title}”?`)) return;
+          db.assignments = db.assignments.filter(x => x.id !== a.id);
+          VS.save(); render(); VS.toast("Đã xoá bài tập.");
+        });
+      }
+
+      function questionPicker(selectedIds, filterType, prefix) {
+        const qs = db.questions.filter(q => !filterType || (filterType === "trac_nghiem" ? q.type === "mcq" : q.type === "essay"));
+        return `<div class="field"><label>Câu hỏi sử dụng</label>
+          <div class="q-picker" id="${prefix}Picker">${qs.map(q => `
+            <label class="q-row" data-qt="${q.type}">
+              <input type="checkbox" value="${q.id}" ${selectedIds.includes(q.id) ? "checked" : ""}>
+              <span class="q-txt">${VS.esc(qText(q))} <span class="muted">· ${VS.esc(q.topic)} · ${qTypeLabel(q.type)}</span></span>
+            </label>`).join("") || '<p class="xs muted">Chưa có câu hỏi phù hợp.</p>'}</div>
+          <div class="xs muted mt-8"><span id="${prefix}Count">0</span> câu được chọn</div><div class="err"></div></div>`;
+      }
+      function bindPicker(prefix, typeSelect) {
+        const picker = $("#" + prefix + "Picker");
+        const count = () => { $("#" + prefix + "Count").textContent = picker.querySelectorAll("input:checked").length; };
+        picker.addEventListener("change", count);
+        count();
+        if (typeSelect) {
+          const apply = () => {
+            const t = typeSelect.value;
+            picker.querySelectorAll(".q-row").forEach(r => {
+              const ok = t === "trac_nghiem" ? r.dataset.qt === "mcq" : r.dataset.qt === "essay";
+              r.style.display = ok ? "" : "none";
+              if (!ok) r.querySelector("input").checked = false;
+            });
+            count();
+          };
+          typeSelect.addEventListener("change", apply);
+          apply();
+        }
+      }
+
+      function assignmentForm(id) {
+        const a = id ? db.assignments.find(x => x.id === id) : null;
+        const lessons = db.lessons.filter(l => l.status === "published");
+        openForm(a ? "Sửa bài tập" : "Tạo bài tập", `
+          <div class="field"><label for="afTitle">Tiêu đề</label><input type="text" id="afTitle" value="${a ? VS.esc(a.title) : ""}" placeholder="Ví dụ: Khử Gauss cơ bản"><div class="err"></div></div>
+          <div class="field-row">
+            <div class="field"><label for="afLesson">Gắn với bài giảng</label><select id="afLesson">${lessons.map(l => `<option value="${l.id}" ${a && a.lessonId === l.id ? "selected" : ""}>${VS.esc(l.title)}</option>`).join("")}</select></div>
+            <div class="field"><label for="afType">Loại</label><select id="afType"><option value="trac_nghiem" ${a && a.type === "trac_nghiem" ? "selected" : ""}>Trắc nghiệm</option><option value="tu_luan" ${a && a.type === "tu_luan" ? "selected" : ""}>Tự luận</option></select></div>
+          </div>
+          <div class="field-row">
+            <div class="field"><label for="afDiff">Độ khó</label><select id="afDiff"><option value="de" ${a && a.difficulty === "de" ? "selected" : ""}>Dễ</option><option value="trung_binh" ${a && a.difficulty === "trung_binh" ? "selected" : ""}>Trung bình</option><option value="kho" ${a && a.difficulty === "kho" ? "selected" : ""}>Khó</option></select></div>
+            <div class="field"><label for="afDue">Hạn nộp</label><input type="date" id="afDue" value="${a ? a.dueDate : ""}"><div class="err"></div></div>
+            <div class="field"><label for="afStatus">Trạng thái</label><select id="afStatus"><option value="open" ${a && a.status === "open" ? "selected" : ""}>Đang mở</option><option value="closed" ${a && a.status === "closed" ? "selected" : ""}>Đã đóng</option></select></div>
+          </div>
+          <div class="field"><label for="afNote">Ghi chú cho sinh viên</label><textarea id="afNote" rows="2">${a ? VS.esc(a.note || "") : ""}</textarea></div>
+          ${questionPicker(a ? a.questionIds : [], a ? a.type : "trac_nghiem", "af")}
+        `, () => {
+          const title = $("#afTitle"), due = $("#afDue");
+          let ok = true;
+          err(title, title.value.trim().length < 5 ? "Tiêu đề cần ít nhất 5 ký tự." : ""); if (title.value.trim().length < 5) ok = false;
+          err(due, !due.value ? "Chọn hạn nộp." : ""); if (!due.value) ok = false;
+          const ids = [...document.querySelectorAll("#afPicker input:checked")].map(i => Number(i.value));
+          err($("#afPicker"), ids.length === 0 ? "Chọn ít nhất một câu hỏi." : ""); if (!ids.length) ok = false;
+          if (!ok) return;
+          const payload = {
+            title: title.value.trim(), lessonId: Number($("#afLesson").value), type: $("#afType").value,
+            difficulty: $("#afDiff").value, dueDate: due.value, status: $("#afStatus").value,
+            note: $("#afNote").value.trim(), questionIds: ids
+          };
+          if (a) Object.assign(a, payload);
+          else db.assignments.push(Object.assign({ id: VS.uid("assignments") }, payload));
+          VS.save(); dlg.close(); render(); VS.toast(a ? "Đã cập nhật bài tập." : "Đã tạo bài tập.");
+        });
+        bindPicker("af", $("#afType"));
+      }
+
+      /* ---------------- Đề kiểm tra ---------------- */
+      function renderExams() {
+        const needle = state.eq.toLowerCase().trim();
+        const list = db.exams.filter(e => !needle || e.title.toLowerCase().includes(needle));
+        $("#tabPanel").innerHTML = `
+          <div class="am-toolbar">
+            <input type="search" class="search" id="eSearch" placeholder="Tìm đề kiểm tra…" value="${VS.esc(state.eq)}" aria-label="Tìm đề kiểm tra">
+            <button class="btn btn-primary btn-sm" id="newExam">+ Tạo đề kiểm tra</button>
+          </div>
+          <div class="card" style="padding:0;overflow:hidden">
+            <div class="table-wrap"><table class="tbl">
+              <thead><tr><th>Đề</th><th>Số câu</th><th>Thời gian</th><th>Trạng thái</th><th>Lượt làm</th><th></th></tr></thead>
+              <tbody>${list.length ? list.map(e => `<tr>
+                <td><b>${VS.esc(e.title)}</b><div class="xs muted">${VS.esc((e.description || "").slice(0, 80))}</div></td>
+                <td>${e.questionIds.length}</td>
+                <td>${e.minutes} phút</td>
+                <td>${VS.badge(e.status)}</td>
+                <td>${examAttempts(e)}</td>
+                <td class="actions"><div class="table-actions">
+                  <button class="btn btn-ghost btn-xs" data-edit="${e.id}">Sửa</button>
+                  <button class="btn btn-ghost btn-xs" data-toggle="${e.id}">${e.status === "published" ? "Thu hồi" : "Xuất bản"}</button>
+                  <button class="btn btn-ghost btn-xs" data-del="${e.id}" style="color:var(--danger)">Xoá</button>
+                </div></td>
+              </tr>`).join("") : `<tr><td colspan="6"><div class="empty" style="padding:26px"><p class="small muted">Chưa có đề kiểm tra.</p></div></td></tr>`}</tbody>
+            </table></div>
+          </div>`;
+        $("#eSearch").oninput = (e) => {
+          state.eq = e.target.value; renderExams();
+          const el = $("#eSearch"); el.focus(); el.setSelectionRange(el.value.length, el.value.length);
+        };
+        $("#newExam").onclick = () => examForm(null);
+        VS.$$("#tabPanel [data-edit]").forEach(b => b.onclick = () => examForm(Number(b.dataset.edit)));
+        VS.$$("#tabPanel [data-toggle]").forEach(b => b.onclick = () => {
+          const e = db.exams.find(x => x.id === Number(b.dataset.toggle));
+          e.status = e.status === "published" ? "draft" : "published";
+          VS.save(); render(); VS.toast(e.status === "published" ? "Đã xuất bản đề." : "Đã thu hồi đề về nháp.");
+        });
+        VS.$$("#tabPanel [data-del]").forEach(b => b.onclick = () => {
+          const e = db.exams.find(x => x.id === Number(b.dataset.del));
+          if (!confirm(`Xoá đề “${e.title}”?`)) return;
+          db.exams = db.exams.filter(x => x.id !== e.id);
+          VS.save(); render(); VS.toast("Đã xoá đề kiểm tra.");
+        });
+      }
+
+      function examForm(id) {
+        const e = id ? db.exams.find(x => x.id === id) : null;
+        openForm(e ? "Sửa đề kiểm tra" : "Tạo đề kiểm tra", `
+          <div class="field"><label for="efTitle">Tên đề</label><input type="text" id="efTitle" value="${e ? VS.esc(e.title) : ""}" placeholder="Ví dụ: Kiểm tra cuối kỳ"><div class="err"></div></div>
+          <div class="field"><label for="efDesc">Mô tả</label><textarea id="efDesc" rows="2">${e ? VS.esc(e.description || "") : ""}</textarea></div>
+          <div class="field-row">
+            <div class="field"><label for="efMin">Thời gian (phút)</label><input type="number" id="efMin" min="5" max="180" value="${e ? e.minutes : 30}"><div class="err"></div></div>
+            <div class="field"><label for="efStatus">Trạng thái</label><select id="efStatus"><option value="draft" ${e && e.status === "draft" ? "selected" : ""}>Bản nháp</option><option value="published" ${e && e.status === "published" ? "selected" : ""}>Xuất bản</option></select></div>
+          </div>
+          ${questionPicker(e ? e.questionIds : [], null, "ef")}
+        `, () => {
+          const title = $("#efTitle"), min = $("#efMin");
+          let ok = true;
+          err(title, title.value.trim().length < 5 ? "Tên đề cần ít nhất 5 ký tự." : ""); if (title.value.trim().length < 5) ok = false;
+          const m = Number(min.value);
+          err(min, !(m >= 5 && m <= 180) ? "Thời gian từ 5 đến 180 phút." : ""); if (!(m >= 5 && m <= 180)) ok = false;
+          const ids = [...document.querySelectorAll("#efPicker input:checked")].map(i => Number(i.value));
+          err($("#efPicker"), ids.length < 2 ? "Đề cần ít nhất 2 câu hỏi." : ""); if (ids.length < 2) ok = false;
+          if (!ok) return;
+          const payload = { title: title.value.trim(), description: $("#efDesc").value.trim(), minutes: m, status: $("#efStatus").value, questionIds: ids };
+          if (e) Object.assign(e, payload);
+          else db.exams.push(Object.assign({ id: VS.uid("exams"), courseId: 1, createdAt: VS.today() }, payload));
+          VS.save(); dlg.close(); render(); VS.toast(e ? "Đã cập nhật đề." : "Đã tạo đề kiểm tra.");
+        });
+        bindPicker("ef");
+      }
+
+      /* ---------------- Ngân hàng câu hỏi ---------------- */
+      function renderQuestions() {
+        const needle = state.qq.toLowerCase().trim();
+        let list = db.questions.slice();
+        if (needle) list = list.filter(q => (q.content + " " + q.topic).toLowerCase().includes(needle));
+        if (state.qt !== "all") list = list.filter(q => q.type === state.qt);
+        if (state.qd !== "all") list = list.filter(q => q.difficulty === state.qd);
+        $("#tabPanel").innerHTML = `
+          <div class="am-toolbar">
+            <input type="search" class="search" id="qSearch" placeholder="Tìm câu hỏi, chủ đề…" value="${VS.esc(state.qq)}" aria-label="Tìm câu hỏi">
+            <select id="qType" aria-label="Loại câu hỏi"><option value="all">Mọi loại</option><option value="mcq" ${state.qt === "mcq" ? "selected" : ""}>Trắc nghiệm</option><option value="essay" ${state.qt === "essay" ? "selected" : ""}>Tự luận</option></select>
+            <select id="qDiff" aria-label="Độ khó"><option value="all">Mọi độ khó</option><option value="de" ${state.qd === "de" ? "selected" : ""}>Dễ</option><option value="trung_binh" ${state.qd === "trung_binh" ? "selected" : ""}>Trung bình</option><option value="kho" ${state.qd === "kho" ? "selected" : ""}>Khó</option></select>
+            <button class="btn btn-primary btn-sm" id="newQuestion">+ Thêm câu hỏi</button>
+          </div>
+          <div class="card" style="padding:0;overflow:hidden">
+            <div class="table-wrap"><table class="tbl">
+              <thead><tr><th style="width:52px">#</th><th>Nội dung</th><th>Chủ đề</th><th>Loại</th><th>Độ khó</th><th>Đáp án</th><th></th></tr></thead>
+              <tbody>${list.length ? list.map(q => `<tr>
+                <td class="muted small">${q.id}</td>
+                <td class="small">${VS.esc(qText(q))}</td>
+                <td class="small muted">${VS.esc(q.topic)}</td>
+                <td>${VS.badge(q.type === "mcq" ? "trac_nghiem" : "tu_luan")}</td>
+                <td>${VS.badge(q.difficulty)}</td>
+                <td class="small">${q.type === "mcq" ? String.fromCharCode(65 + q.answer) : '<span class="muted">Tự luận</span>'}</td>
+                <td class="actions"><div class="table-actions">
+                  <button class="btn btn-ghost btn-xs" data-edit="${q.id}">Sửa</button>
+                  <button class="btn btn-ghost btn-xs" data-del="${q.id}" style="color:var(--danger)">Xoá</button>
+                </div></td>
+              </tr>`).join("") : `<tr><td colspan="7"><div class="empty" style="padding:26px"><p class="small muted">Không có câu hỏi phù hợp.</p></div></td></tr>`}</tbody>
+            </table></div>
+          </div>`;
+        $("#qSearch").oninput = (e) => {
+          state.qq = e.target.value; renderQuestions();
+          const el = $("#qSearch"); el.focus(); el.setSelectionRange(el.value.length, el.value.length);
+        };
+        $("#qType").onchange = (e) => { state.qt = e.target.value; renderQuestions(); };
+        $("#qDiff").onchange = (e) => { state.qd = e.target.value; renderQuestions(); };
+        $("#newQuestion").onclick = () => questionForm(null);
+        VS.$$("#tabPanel [data-edit]").forEach(b => b.onclick = () => questionForm(Number(b.dataset.edit)));
+        VS.$$("#tabPanel [data-del]").forEach(b => b.onclick = () => {
+          const q = db.questions.find(x => x.id === Number(b.dataset.del));
+          const usedBy = db.assignments.filter(a => a.questionIds.includes(q.id)).map(a => a.title)
+            .concat(db.exams.filter(e => e.questionIds.includes(q.id)).map(e => e.title));
+          const msg = usedBy.length
+            ? `Câu hỏi đang được dùng trong: ${usedBy.join(", ")}. Xoá và gỡ khỏi các bài/đề này?`
+            : "Xoá câu hỏi này?";
+          if (!confirm(msg)) return;
+          db.questions = db.questions.filter(x => x.id !== q.id);
+          db.assignments.forEach(a => (a.questionIds = a.questionIds.filter(i => i !== q.id)));
+          db.exams.forEach(e => (e.questionIds = e.questionIds.filter(i => i !== q.id)));
+          VS.save(); render(); VS.toast("Đã xoá câu hỏi.");
+        });
+      }
+
+      function optionsHTML(opts) {
+        const o = opts || ["", "", "", ""];
+        return o.map((v, i) => `<div class="field" style="margin-bottom:8px"><label for="qfOpt${i}">Đáp án ${String.fromCharCode(65 + i)}</label><input type="text" id="qfOpt${i}" value="${VS.esc(v)}"></div>`).join("");
+      }
+      function questionForm(id) {
+        const q = id ? db.questions.find(x => x.id === id) : null;
+        openForm(q ? "Sửa câu hỏi" : "Thêm câu hỏi", `
+          <div class="field-row">
+            <div class="field"><label for="qfType">Loại câu hỏi</label><select id="qfType"><option value="mcq" ${q && q.type === "mcq" ? "selected" : ""}>Trắc nghiệm</option><option value="essay" ${q && q.type === "essay" ? "selected" : ""}>Tự luận</option></select></div>
+            <div class="field"><label for="qfTopic">Chủ đề</label><input type="text" id="qfTopic" value="${q ? VS.esc(q.topic) : ""}" placeholder="Định thức, Hạng…"><div class="err"></div></div>
+            <div class="field"><label for="qfDiff">Độ khó</label><select id="qfDiff"><option value="de" ${q && q.difficulty === "de" ? "selected" : ""}>Dễ</option><option value="trung_binh" ${q && q.difficulty === "trung_binh" ? "selected" : ""}>Trung bình</option><option value="kho" ${q && q.difficulty === "kho" ? "selected" : ""}>Khó</option></select></div>
+          </div>
+          <div class="field"><label for="qfContent">Nội dung câu hỏi</label><textarea id="qfContent" rows="3">${q ? VS.esc(q.content) : ""}</textarea><div class="err"></div></div>
+          <div id="qfMcq"><div class="field"><label for="qfAnswer">Đáp án đúng</label><select id="qfAnswer">${[0, 1, 2, 3].map(i => `<option value="${i}" ${q && q.answer === i ? "selected" : ""}>${String.fromCharCode(65 + i)}</option>`).join("")}</select></div>${optionsHTML(q && q.options)}</div>
+          <div class="field"><label for="qfExpl">Giải thích đáp án</label><textarea id="qfExpl" rows="2">${q ? VS.esc(q.explanation || "") : ""}</textarea></div>
+          <div id="qfEssay" hidden>
+            <div class="field"><label for="qfHints">Gợi ý (mỗi dòng một gợi ý)</label><textarea id="qfHints" rows="2">${q && q.hints ? VS.esc(q.hints.join("\n")) : ""}</textarea></div>
+            <div class="field"><label for="qfSolution">Đáp án / lời giải mẫu</label><textarea id="qfSolution" rows="4">${q ? VS.esc(q.solution || "") : ""}</textarea><div class="err"></div></div>
+          </div>
+        `, () => {
+          const type = $("#qfType").value, topic = $("#qfTopic"), content = $("#qfContent");
+          let ok = true;
+          err(topic, topic.value.trim().length < 2 ? "Nhập chủ đề." : ""); if (topic.value.trim().length < 2) ok = false;
+          err(content, content.value.trim().length < 10 ? "Nội dung cần ít nhất 10 ký tự." : ""); if (content.value.trim().length < 10) ok = false;
+          let options = [], answer = 0, hints = [], solution = "";
+          if (type === "mcq") {
+            options = [0, 1, 2, 3].map(i => $("#qfOpt" + i).value.trim());
+            if (options.some(o => !o)) { err($("#qfOpt3"), "Điền đủ 4 đáp án."); ok = false; }
+            answer = Number($("#qfAnswer").value);
+          } else {
+            solution = $("#qfSolution").value.trim();
+            err($("#qfSolution"), solution.length < 20 ? "Cần lời giải mẫu (ít nhất 20 ký tự)." : ""); if (solution.length < 20) ok = false;
+            hints = $("#qfHints").value.split("\n").map(s => s.trim()).filter(Boolean);
+          }
+          if (!ok) return;
+          const payload = {
+            type, topic: topic.value.trim(), difficulty: $("#qfDiff").value, content: content.value.trim(),
+            explanation: $("#qfExpl").value.trim(), options, answer, hints, solution
+          };
+          if (q) Object.assign(q, payload);
+          else db.questions.push(Object.assign({ id: VS.uid("questions") }, payload));
+          VS.save(); dlg.close(); render(); VS.toast(q ? "Đã cập nhật câu hỏi." : "Đã thêm câu hỏi.");
+        });
+        const toggle = () => {
+          const t = $("#qfType").value;
+          $("#qfMcq").hidden = t !== "mcq";
+          $("#qfEssay").hidden = t !== "essay";
+        };
+        $("#qfType").addEventListener("change", toggle);
+        toggle();
+      }
+
+      render();
+    })();
+  </script>
+</body>
+</html>

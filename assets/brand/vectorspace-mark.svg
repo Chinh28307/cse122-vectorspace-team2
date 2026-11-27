@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title desc">
+  <title id="title">VectorSpace</title>
+  <desc id="desc">Biểu tượng lưới vector ba chiều trong khung bo góc gradient xanh ngọc và chàm.</desc>
+  <defs>
+    <linearGradient id="vs-bg" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0E9F8A"/>
+      <stop offset="1" stop-color="#4F46E5"/>
+    </linearGradient>
+    <linearGradient id="vs-line" x1="19" y1="44" x2="46" y2="18" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#C7D2FE"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#vs-bg)"/>
+  <path d="M17 45V19M17 45H48M17 45L39 23M31 45L49 32" fill="none" stroke="#FFFFFF" stroke-opacity=".5" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M18 43L31 24L47 18L43 34L29 47Z" fill="#FFFFFF" fill-opacity=".1" stroke="url(#vs-line)" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M19 43L47 18M31 24L29 47M31 24L43 34" fill="none" stroke="#FFFFFF" stroke-opacity=".9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="19" cy="43" r="3.3" fill="#FFFFFF"/>
+  <circle cx="47" cy="18" r="3.3" fill="#FFFFFF"/>
+  <circle cx="31" cy="24" r="3" fill="#FDE68A"/>
+  <circle cx="43" cy="34" r="2.7" fill="#FBCFE8"/>
+</svg>

@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Leo Tháp Đại số · VectorSpace</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230e9f8a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css?v=20261126-5">
+  <style>
+    .tower-hero { position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 26px; align-items: center; overflow: hidden; margin-bottom: 18px; padding: 30px 34px; border: 1px solid color-mix(in srgb, var(--brand) 24%, var(--line)); border-radius: 24px; background: linear-gradient(125deg, var(--surface), var(--brand-soft) 58%, var(--accent-soft)); box-shadow: var(--shadow); }
+    .tower-hero::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .35; background-image: radial-gradient(var(--brand) 1px, transparent 1px); background-size: 18px 18px; mask-image: linear-gradient(90deg, transparent, #000 75%); }
+    .tower-hero > * { position: relative; z-index: 1; min-width: 0; }
+    .tower-hero-copy { grid-column: span 8; }
+    .tower-hero-art { grid-column: span 4; }
+    .tower-hero h1 { max-width: 730px; font-size: clamp(30px, 4.5vw, 48px); line-height: 1.12; letter-spacing: -.045em; }
+    .tower-hero h1 span { color: var(--brand-2); }
+    body.dark .tower-hero h1 span { color: var(--brand); }
+    .tower-hero p { max-width: 690px; margin-top: 13px; color: var(--muted); line-height: 1.75; }
+    .tower-hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+    .tower-hero-note { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 18px; color: var(--muted); font-size: 11.5px; }
+    .tower-hero-note span { display: inline-flex; align-items: center; gap: 6px; }
+    .tower-hero-note i, .map-rules i { display: inline-flex; font-style: normal; }
+    .tower-hero-note svg { color: var(--brand-2); }
+    body.dark .tower-hero-note svg { color: var(--brand); }
+    .tower-visual { position: relative; display: grid; place-items: center; min-height: 300px; }
+    .tower-visual::before { content: ""; position: absolute; width: 260px; height: 260px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--accent) 16%, transparent), transparent 68%); }
+    .tower-stack { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 250px; padding-top: 20px; }
+    .tower-roof { width: 0; height: 0; border-left: 36px solid transparent; border-right: 36px solid transparent; border-bottom: 28px solid var(--accent); filter: drop-shadow(0 5px 8px color-mix(in srgb, var(--accent) 24%, transparent)); }
+    .tower-brick { position: relative; display: flex; align-items: center; justify-content: space-between; height: 23px; padding: 0 12px; border: 1px solid color-mix(in srgb, var(--brand) 26%, var(--line)); border-radius: 5px; background: color-mix(in srgb, var(--surface) 90%, transparent); color: var(--muted); font-family: var(--mono); font-size: 10px; box-shadow: 0 3px 8px rgba(15, 23, 42, .05); transition: transform .2s, background .2s; }
+    .tower-brick:nth-child(3n) { border-color: color-mix(in srgb, var(--accent) 25%, var(--line)); }
+    .tower-brick.done { background: var(--brand-soft); color: var(--brand-2); }
+    body.dark .tower-brick.done { color: var(--brand); }
+    .tower-brick.current { z-index: 2; border-color: var(--brand); background: var(--brand); color: #fff; transform: translateX(-8px) scale(1.06); box-shadow: 0 6px 16px color-mix(in srgb, var(--brand) 30%, transparent); }
+    .tower-brick i { display: inline-grid; place-items: center; width: 14px; height: 14px; font-style: normal; }
+    .tower-mascot { position: absolute; right: 0; bottom: 0; z-index: 3; }
+    .tower-float { position: absolute; color: var(--accent); font-family: var(--mono); font-size: 19px; font-weight: 700; opacity: .55; animation: tower-float 4s ease-in-out infinite; }
+    .tower-float.one { top: 20px; left: 4%; }
+    .tower-float.two { top: 48%; right: 0; color: var(--pink); animation-delay: .8s; }
+    .tower-float.three { bottom: 34px; left: 2%; color: var(--warn); animation-delay: 1.6s; }
+    .tower-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 22px; }
+    .tower-stat { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow-sm); }
+    .tower-stat-icon { display: grid; place-items: center; flex: 0 0 38px; height: 38px; border-radius: 11px; background: var(--brand-soft); color: var(--brand-2); }
+    .tower-stat:nth-child(2) .tower-stat-icon { background: var(--warn-soft); color: var(--warn); }
+    .tower-stat:nth-child(3) .tower-stat-icon { background: var(--pink-soft); color: var(--pink); }
+    .tower-stat:nth-child(4) .tower-stat-icon { background: var(--accent-soft); color: var(--accent); }
+    body.dark .tower-stat:first-child .tower-stat-icon { color: var(--brand); }
+    .tower-stat b { display: block; font-family: var(--font-heading); font-size: 19px; line-height: 1.1; }
+    .tower-stat span { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }
+    .tower-workspace { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 20px; align-items: start; }
+    .tower-game-column { grid-column: span 8; min-width: 0; }
+    .tower-map-column { grid-column: span 4; min-width: 0; }
+    .tower-map { position: sticky; top: 84px; }
+    .puzzle-stage { position: relative; overflow: hidden; border-top: 3px solid var(--brand); }
+    .puzzle-stage::before { content: ""; position: absolute; inset: 0 0 auto; height: 110px; pointer-events: none; background: linear-gradient(180deg, var(--brand-soft), transparent); opacity: .45; }
+    .puzzle-stage > * { position: relative; z-index: 1; }
+    .stage-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .stage-floor { display: inline-flex; align-items: center; gap: 8px; color: var(--brand-2); font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+    body.dark .stage-floor { color: var(--brand); }
+    .stage-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .floor-track { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; margin: 17px 0 20px; }
+    .floor-track span { height: 5px; border-radius: 999px; background: var(--surface-2); }
+    .floor-track span.done { background: var(--brand); }
+    .floor-track span.current { background: var(--accent); }
+    .mascot-coach { display: flex; align-items: center; gap: 10px; margin-bottom: 19px; }
+    .mascot-coach > [data-mascot] { flex: 0 0 64px; }
+    .coach-bubble { position: relative; flex: 1; padding: 11px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-sm); }
+    .coach-bubble::before { content: ""; position: absolute; left: -6px; top: 22px; width: 10px; height: 10px; border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--surface); transform: rotate(45deg); }
+    .coach-bubble b { display: block; margin-bottom: 3px; color: var(--brand-2); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+    body.dark .coach-bubble b { color: var(--brand); }
+    .coach-bubble p { color: var(--muted); font-size: 12.5px; line-height: 1.55; }
+    .puzzle-stage h2 { font-size: clamp(22px, 3vw, 29px); letter-spacing: -.03em; }
+    .puzzle-prompt { margin-top: 9px; color: var(--muted); line-height: 1.75; }
+    .puzzle-equation { margin: 18px 0; padding: 18px 20px; border: 1px solid rgba(255, 255, 255, .08); border-radius: 14px; background: linear-gradient(135deg, #101b2e, #211d4e); color: #eef2ff; font-family: var(--mono); font-size: clamp(13px, 2vw, 15px); line-height: 1.75; white-space: pre-line; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08); overflow-x: auto; }
+    .puzzle-equation b { color: #5eead4; }
+    .answer-form { margin-top: 4px; }
+    .answer-form > label { display: block; margin-bottom: 7px; font-size: 12.5px; font-weight: 700; }
+    .numeric-answer { max-width: 340px; font-family: var(--mono); font-size: 16px; }
+    .option-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    .answer-option { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 13px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface); color: var(--ink); text-align: left; font-family: inherit; font-size: 13.5px; cursor: pointer; transition: border-color .15s, background .15s, transform .15s; }
+    .answer-option:hover { border-color: var(--brand); transform: translateY(-1px); }
+    .answer-option.active { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-2); box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand) 12%, transparent); }
+    body.dark .answer-option.active { color: var(--brand); }
+    .option-letter { display: grid; place-items: center; flex: 0 0 25px; height: 25px; border-radius: 7px; background: var(--surface-2); color: var(--muted); font-family: var(--mono); font-size: 11px; font-weight: 700; }
+    .answer-option.active .option-letter { background: var(--brand); color: #fff; }
+    .answer-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin-top: 18px; }
+    .answer-actions .btn-primary { min-width: 142px; }
+    .hint-box { margin-top: 15px; padding: 13px 15px; border-left: 3px solid var(--warn); border-radius: 0 10px 10px 0; background: var(--warn-soft); color: var(--ink); font-size: 12.5px; line-height: 1.65; }
+    .hint-box b { color: var(--warn); }
+    .puzzle-feedback { display: flex; align-items: flex-start; gap: 11px; margin-top: 16px; padding: 14px 16px; border: 1px solid transparent; border-radius: 12px; line-height: 1.65; font-size: 13px; }
+    .puzzle-feedback > svg { flex: 0 0 auto; margin-top: 2px; }
+    .puzzle-feedback b { display: block; margin-bottom: 3px; }
+    .puzzle-feedback.success { border-color: color-mix(in srgb, var(--ok) 22%, var(--line)); background: var(--ok-soft); color: var(--ok); }
+    .puzzle-feedback.error { border-color: color-mix(in srgb, var(--danger) 22%, var(--line)); background: var(--danger-soft); color: var(--danger); }
+    .puzzle-feedback p { color: var(--ink); }
+    .reward-line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 9px; color: var(--ink); font-size: 12px; font-weight: 700; }
+    .star-row { display: inline-flex; align-items: center; gap: 2px; color: var(--line); }
+    .star-row svg.earned { color: var(--warn); fill: var(--warn); }
+    .next-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin-top: 18px; }
+    .puzzle-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 19px; padding-top: 15px; border-top: 1px dashed var(--line); color: var(--muted); font-size: 11.5px; }
+    .puzzle-footer b { color: var(--ink); }
+    .map-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .map-heading h2 { font-size: 20px; letter-spacing: -.025em; }
+    .map-heading p { margin-top: 5px; color: var(--muted); font-size: 11.5px; }
+    .map-progress-label { display: flex; justify-content: space-between; margin: 16px 0 7px; color: var(--muted); font-size: 11px; }
+    .map-progress { height: 7px; }
+    .floor-map-list { display: grid; gap: 7px; margin-top: 15px; }
+    .floor-btn { display: grid; grid-template-columns: 31px minmax(0, 1fr) auto; gap: 9px; align-items: center; width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); text-align: left; font-family: inherit; cursor: pointer; transition: border-color .15s, background .15s; }
+    .floor-btn:hover:not(:disabled) { border-color: var(--brand); background: var(--surface-2); }
+    .floor-btn:disabled { cursor: not-allowed; opacity: .55; }
+    .floor-btn.current { border-color: var(--brand); background: var(--brand-soft); }
+    .floor-btn.done .floor-number { background: var(--brand); color: #fff; }
+    .floor-number { display: grid; place-items: center; width: 29px; height: 29px; border-radius: 8px; background: var(--surface-2); color: var(--muted); font-family: var(--mono); font-size: 11px; font-weight: 700; }
+    .floor-btn.current .floor-number { background: var(--accent); color: #fff; }
+    .floor-info { min-width: 0; }
+    .floor-info b { display: block; overflow: hidden; font-size: 11.5px; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+    .floor-info span { display: block; margin-top: 3px; color: var(--muted); font-size: 9.5px; }
+    .floor-status { display: inline-flex; align-items: center; gap: 3px; color: var(--muted); }
+    .floor-status .star-row { gap: 0; }
+    .map-rules { display: grid; gap: 8px; margin-top: 17px; padding-top: 15px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; line-height: 1.55; }
+    .map-rules span { display: flex; align-items: flex-start; gap: 7px; }
+    .map-rules svg { flex: 0 0 auto; margin-top: 1px; color: var(--brand-2); }
+    body.dark .map-rules svg { color: var(--brand); }
+    .map-footer { display: flex; justify-content: space-between; gap: 8px; margin-top: 16px; }
+    .learning-note { display: grid; grid-template-columns: 1.25fr .75fr; gap: 20px; align-items: center; margin-top: 20px; padding: 22px 24px; border-radius: 18px; background: var(--surface-2); }
+    .learning-note h3 { font-size: 18px; }
+    .learning-note p { margin-top: 7px; color: var(--muted); font-size: 12.5px; line-height: 1.7; }
+    .learning-note-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+    .confetti-layer { position: fixed; inset: 0; z-index: 300; overflow: hidden; pointer-events: none; }
+    .confetti-piece { position: absolute; top: -16px; width: 8px; height: 13px; border-radius: 2px; animation: confetti-fall 1.5s cubic-bezier(.15, .65, .4, 1) forwards; }
+    .puzzle-stage.shake { animation: puzzle-shake .32s ease; }
+    @keyframes tower-float { 0%, 100% { transform: translateY(0) rotate(-5deg); } 50% { transform: translateY(-9px) rotate(5deg); } }
+    @keyframes confetti-fall { to { transform: translate3d(var(--drift), 110vh, 0) rotate(720deg); opacity: .2; } }
+    @keyframes puzzle-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+    @media (max-width: 980px) {
+      .tower-hero-copy, .tower-hero-art, .tower-game-column, .tower-map-column { grid-column: 1 / -1; }
+      .tower-hero-art { display: none; }
+      .tower-map { position: static; }
+      .floor-map-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 720px) {
+      .tower-stats { grid-template-columns: repeat(2, 1fr); }
+      .learning-note { grid-template-columns: 1fr; }
+      .learning-note-actions { justify-content: flex-start; }
+    }
+    @media (max-width: 540px) {
+      .tower-hero { padding: 24px 20px; border-radius: 18px; }
+      .tower-stats { gap: 8px; }
+      .tower-stat { padding: 11px; gap: 8px; }
+      .tower-stat-icon { flex-basis: 32px; height: 32px; }
+      .tower-stat b { font-size: 16px; }
+      .tower-stat span { font-size: 10px; }
+      .puzzle-stage { padding: 18px; }
+      .option-grid, .floor-map-list { grid-template-columns: 1fr; }
+      .puzzle-equation { padding: 15px; font-size: 12.5px; }
+      .answer-actions .btn { flex: 1; }
+      .next-actions .btn { width: 100%; }
+      .puzzle-footer { align-items: flex-start; flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .tower-float, .puzzle-stage.shake, .confetti-piece { animation: none; }
+      .answer-option, .tower-brick { transition: none; }
+    }
+    body.reduce-motion .tower-float, body.reduce-motion .puzzle-stage.shake { animation: none; }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Bỏ qua điều hướng</a>
+  <div id="header-root"></div>
+
+  <main id="main">
+    <section class="container" style="padding-top:30px">
+      <nav class="xs muted mb-8"><a href="index.html">Trang chủ</a> / <a href="matrix-practice.html">Luyện tập</a> / Tháp giải đố</nav>
+
+      <div class="tower-hero">
+        <div class="tower-hero-copy">
+          <span class="eyebrow">Chế độ chơi · 10 tầng thử thách</span>
+          <h1>Leo <span>Tháp Đại số</span>, mở khóa từng tầng tri thức</h1>
+          <p>Mỗi câu đố là một cánh cửa. Tự suy luận, dùng gợi ý khi cần và tích luỹ sao để chinh phục đỉnh tháp cùng Shin.</p>
+          <div class="tower-hero-actions">
+            <a class="btn btn-primary btn-sm" href="#towerGame">Bắt đầu leo tầng</a>
+            <a class="btn btn-ghost btn-sm" href="matrix-practice.html">Luyện thêm ở Studio ma trận</a>
+          </div>
+          <div class="tower-hero-note">
+            <span><i data-icon="check" data-size="14"></i> Tiến độ tự động lưu</span>
+            <span><i data-icon="star" data-size="14"></i> Tối đa 3 sao mỗi tầng</span>
+            <span><i data-icon="layers" data-size="14"></i> Từ nền tảng đến nâng cao</span>
+          </div>
+        </div>
+        <div class="tower-hero-art">
+          <div class="tower-visual" aria-hidden="true">
+            <span class="tower-float one">λ</span><span class="tower-float two">det</span><span class="tower-float three">∑</span>
+            <div class="tower-stack" id="towerStack"></div>
+            <div class="tower-mascot"><span data-mascot="shin" data-size="82"></span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tower-stats" aria-label="Thành tích trong Tháp Đại số">
+        <div class="tower-stat"><span class="tower-stat-icon"><i data-icon="layers" data-size="19"></i></span><div><b id="currentFloorStat">Tầng 1/10</b><span>tầng đang chơi</span></div></div>
+        <div class="tower-stat"><span class="tower-stat-icon"><i data-icon="star" data-size="19"></i></span><div><b id="starsStat">0 sao</b><span>tổng sao tốt nhất</span></div></div>
+        <div class="tower-stat"><span class="tower-stat-icon"><i data-icon="spark" data-size="19"></i></span><div><b id="streakStat">0</b><span>chuỗi đúng hiện tại</span></div></div>
+        <div class="tower-stat"><span class="tower-stat-icon"><i data-icon="flag" data-size="19"></i></span><div><b id="solvedStat">0/10</b><span>tầng đã chinh phục</span></div></div>
+      </div>
+
+      <div class="tower-workspace">
+        <div class="tower-game-column" id="towerGame">
+          <div class="puzzle-stage card card-pad" id="gameCard" aria-live="off">
+            <div class="empty"><div class="empty-ic">∑</div><h3>Đang dựng tháp giải đố…</h3></div>
+          </div>
+        </div>
+
+        <aside class="tower-map-column" id="floorMap" aria-label="Bản đồ các tầng">
+          <div class="card card-pad tower-map">
+            <div class="map-heading">
+              <div><h2>Bản đồ tháp</h2><p>Chọn tầng đã mở để chơi hoặc ôn lại.</p></div>
+              <span class="badge badge-brand">10 tầng</span>
+            </div>
+            <div class="map-progress-label"><span>Tiến độ chinh phục</span><b id="mapPct">0%</b></div>
+            <div class="progress map-progress" role="progressbar" aria-label="Tiến độ Tháp Đại số" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="mapProgress"><span id="mapProgressBar" style="width:0%"></span></div>
+            <div class="floor-map-list" id="floorMapList"></div>
+            <div class="map-rules">
+              <span><i data-icon="star" data-size="13"></i> Trả lời đúng ngay, không gợi ý: nhận 3 sao.</span>
+              <span><i data-icon="info" data-size="13"></i> Mỗi gợi ý hoặc câu sai làm giảm 1 sao, tối thiểu 1 sao.</span>
+              <span><i data-icon="lock" data-size="13"></i> Hoàn thành tầng hiện tại để mở tầng kế tiếp.</span>
+            </div>
+            <div class="map-footer">
+              <a class="btn btn-ghost btn-xs" href="lesson-view.html?id=1">Ôn bài giảng</a>
+              <button class="btn btn-ghost btn-xs" id="resetTower" type="button">Đặt lại tiến độ</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <div class="learning-note">
+        <div><h3>Sai cũng là một bước tiến</h3><p>Đừng vội xem lời giải. Hãy nhìn lại ma trận, kiểm tra dấu và thử một phép biến đổi dòng. Khi cần, Studio ma trận sẽ hiển thị chính xác từng bước tính toán.</p></div>
+        <div class="learning-note-actions"><a class="btn btn-ghost btn-sm" href="matrix-practice.html#problemList">Mở bài tập nâng cao</a><a class="btn btn-soft btn-sm" href="vector-visual.html">Xem lab trực quan</a></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="footer-root"></div>
+  <script src="js/data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/main.js?v=20261126-4"></script>
+  <script src="js/mascots.js"></script>
+  <script>
+    (function () {
+      const $ = VS.$;
+      const STORAGE_KEY = "vs_puzzle_tower_v1";
+      const puzzles = [
+        {
+          title: "Cánh cửa định thức", topic: "Định thức", diff: "Dễ", type: "number", answer: "-2",
+          prompt: "Tính định thức của ma trận A để lấy chìa khóa đầu tiên.",
+          equation: "A = [ 1   2 ]\n    [ 3   4 ]\n\ndet(A) = ?",
+          hints: ["Với ma trận 2×2, det(A) = ad − bc.", "det(A) = 1×4 − 2×3 = 4 − 6."],
+          explanation: "det(A) = −2. Dấu âm cho biết phép biến đổi tương ứng đảo chiều so với định hướng ban đầu.",
+          coach: "Khởi đầu nhẹ nhàng thôi: nhân chéo rồi trừ nhau!"
+        },
+        {
+          title: "Ghép mảnh vector", topic: "Vector", diff: "Dễ", type: "choice", answer: "(5, 3)",
+          prompt: "Hai mảnh vector cần được ghép đúng vị trí. Tổng u + v là vector nào?",
+          equation: "u = ( 2, −1 )\nv = ( 3,  4 )\n\nu + v = ?",
+          options: ["(5, 3)", "(1, 5)", "(5, −3)", "(−1, 3)"],
+          hints: ["Cộng từng hoành độ với hoành độ, tung độ với tung độ.", "Hoành độ: 2 + 3. Tung độ: −1 + 4."],
+          explanation: "u + v = (2 + 3, −1 + 4) = (5, 3). Phép cộng vector thực hiện độc lập trên từng thành phần.",
+          coach: "Mỗi thành phần là một mảnh riêng; cộng đúng cặp là được!"
+        },
+        {
+          title: "Bí ẩn hai dòng", topic: "Hạng ma trận", diff: "Dễ", type: "number", answer: "1",
+          prompt: "Hai dòng của ma trận có thực sự độc lập? Hãy tìm hạng của A.",
+          equation: "A = [ 1   2 ]\n    [ 2   4 ]\n\nrank(A) = ?",
+          hints: ["So sánh dòng 2 với dòng 1.", "Dòng 2 = 2 × dòng 1 nên sau khi khử chỉ còn một dòng khác 0."],
+          explanation: "rank(A) = 1 vì dòng 2 là bội của dòng 1. Ma trận chỉ có một dòng độc lập.",
+          coach: "Kazama nhớ rồi: dòng tỉ lệ với nhau không tạo thêm chiều độc lập!"
+        },
+        {
+          title: "Tam giác bí ẩn", topic: "Định thức", diff: "Trung bình", type: "number", answer: "-6",
+          prompt: "Ma trận tam giác trên cất giấu một con số. Tính det(A).",
+          equation: "A = [ 2   1   0 ]\n    [ 0   3   1 ]\n    [ 0   0  −1 ]\n\ndet(A) = ?",
+          hints: ["Định thức ma trận tam giác bằng tích các phần tử trên đường chéo.", "Nhân 2 × 3 × (−1)."],
+          explanation: "det(A) = 2·3·(−1) = −6. Các phần tử ngoài đường chéo không ảnh hưởng đến kết quả.",
+          coach: "Nhìn đường chéo chính là thấy lối đi nhanh nhất!"
+        },
+        {
+          title: "Chìa khóa hai ẩn", topic: "Hệ phương trình", diff: "Trung bình", type: "number", answer: "2",
+          prompt: "Cửa thứ năm chỉ mở khi tìm đúng giá trị x của hệ sau.",
+          equation: "2x + y = 5\n x − y = 1\n\nx = ?",
+          hints: ["Cộng hai phương trình để loại biến y.", "3x = 6."],
+          explanation: "Cộng hai phương trình được 3x = 6, suy ra x = 2. Thay ngược lại cho y = 1.",
+          coach: "Loại một ẩn trước, phần còn lại sẽ rất gọn!"
+        },
+        {
+          title: "Bắt trị riêng", topic: "Trị riêng", diff: "Trung bình", type: "number", answer: "3",
+          prompt: "Ma trận đối xứng này có hai trị riêng. Hãy chọn trị riêng lớn hơn.",
+          equation: "A = [ 2   1 ]\n    [ 1   2 ]\n\nTrị riêng lớn hơn = ?",
+          hints: ["Giải phương trình det(A − λI) = 0.", "(2 − λ)² − 1 = 0, suy ra λ = 1 hoặc λ = 3."],
+          explanation: "det(A − λI) = (2 − λ)² − 1 = 0. Hai trị riêng là 1 và 3, vậy trị riêng lớn hơn là 3.",
+          coach: "Thử xem vector (1, 1) có bị kéo dài như thế nào nhé!"
+        },
+        {
+          title: "Ảo thuật chiều không gian", topic: "Hạng & nullity", diff: "Khó", type: "number", answer: "2",
+          prompt: "Một ma trận 3×4 có hạng 2. Không gian hạt nhân của nó có chiều là bao nhiêu?",
+          equation: "A có kích thước 3×4\nrank(A) = 2\n\nnullity(A) = ?",
+          hints: ["Dùng công thức rank + nullity = số cột.", "nullity(A) = 4 − rank(A)."],
+          explanation: "Theo định lý hạng–nullity, nullity(A) = số cột − rank(A) = 4 − 2 = 2.",
+          coach: "Số cột quyết định có bao nhiêu ẩn tự do sau khi khử!"
+        },
+        {
+          title: "Cửa đi ngược", topic: "Nghịch đảo", diff: "Khó", type: "number", answer: "-1",
+          prompt: "Tìm phần tử ở dòng 1, cột 2 của A⁻¹.",
+          equation: "A = [ 2   1 ]\n    [ 5   3 ]\n\n(A⁻¹)₁₂ = ?",
+          hints: ["Với ma trận 2×2, A⁻¹ = 1/det(A) × [[d, −b], [−c, a]].", "det(A) = 6 − 5 = 1 nên A⁻¹ = [[3, −1], [−5, 2]]."],
+          explanation: "det(A) = 1 và A⁻¹ = [[3, −1], [−5, 2]]. Phần tử dòng 1, cột 2 là −1.",
+          coach: "Nghịch đảo giống như nút quay ngược phép biến đổi!"
+        },
+        {
+          title: "Cánh cửa mâu thuẫn", topic: "Hệ phương trình", diff: "Khó", type: "choice", answer: "Vô nghiệm",
+          prompt: "Sau khử Gauss, vế trái có 3 hàng khác 0 nhưng vế phải tạo thêm một hàng mâu thuẫn. Hệ có bao nhiêu nghiệm?",
+          equation: "rank(A) = 3\nrank(A | b) = 4\n\nSố nghiệm của Ax = b là…",
+          options: ["Một nghiệm", "Vô số nghiệm", "Vô nghiệm", "Luôn bằng 3"],
+          hints: ["So sánh hạng của A và ma trận mở rộng [A | b].", "Nếu rank(A) < rank(A | b), không có vector b nào thỏa mãn Ax = b."],
+          explanation: "rank(A) = 3 < rank(A | b) = 4 nên hệ vô nghiệm. Ma trận mở rộng có thêm một ràng buộc mâu thuẫn.",
+          coach: "Hạng của ma trận mở rộng tiết lộ cửa này có thực sự mở được không!"
+        },
+        {
+          title: "Đỉnh tháp", topic: "Trị riêng & định thức", diff: "Chuyên sâu", type: "number", answer: "-8",
+          prompt: "Thử thách cuối: ma trận 3×3 có các trị riêng 2, −1 và 4. Tính định thức của nó.",
+          equation: "λ₁ = 2,  λ₂ = −1,  λ₃ = 4\n\ndet(A) = λ₁ × λ₂ × λ₃ = ?",
+          hints: ["Định thức bằng tích tất cả trị riêng, kể cả trị riêng phức.", "Tính 2 × (−1) × 4."],
+          explanation: "det(A) = 2·(−1)·4 = −8. Bạn đã chinh phục cả 10 tầng của Tháp Đại số!",
+          coach: "Từ vector đến trị riêng, cậu đã leo hết tháp rồi!"
+        }
+      ];
+
+      const defaultState = () => ({ current: 1, unlocked: 1, stars: {}, streak: 0, bestStreak: 0 });
+      const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+      let state = defaultState();
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+        if (saved && typeof saved === "object") {
+          const unlocked = clamp(Number(saved.unlocked) || 1, 1, puzzles.length);
+          const stars = {};
+          if (saved.stars && typeof saved.stars === "object") {
+            Object.keys(saved.stars).forEach((key) => {
+              const id = Number(key);
+              if (id >= 1 && id <= puzzles.length) stars[id] = clamp(Number(saved.stars[key]) || 0, 0, 3);
+            });
+          }
+          state = {
+            current: clamp(Number(saved.current) || 1, 1, unlocked),
+            unlocked,
+            stars,
+            streak: Math.max(0, Number(saved.streak) || 0),
+            bestStreak: Math.max(0, Number(saved.bestStreak) || 0)
+          };
+        }
+      } catch (e) {}
+
+      let currentHints = 0;
+      let currentMistakes = 0;
+      let selectedChoice = "";
+      let justSolved = null;
+      const earnedThisSession = new Set();
+
+      const save = () => {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      };
+      const solvedCount = () => Object.keys(state.stars).filter((id) => state.stars[id] > 0).length;
+      const totalStars = () => Object.values(state.stars).reduce((sum, value) => sum + value, 0);
+      const starRow = (count) => `<span class="star-row" aria-label="${count} trên 3 sao">${[1, 2, 3].map((n) => `<svg class="${n <= count ? "earned" : ""}" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8l-6.2 3.2L7 14.2 2 9.3l6.9-1z"/></svg>`).join("")}</span>`;
+      const availableStars = () => Math.max(1, 3 - currentHints - currentMistakes);
+
+      const renderStats = () => {
+        $("#currentFloorStat").textContent = `Tầng ${state.current}/${puzzles.length}`;
+        $("#starsStat").textContent = `${totalStars()} sao`;
+        $("#streakStat").textContent = String(state.streak);
+        $("#solvedStat").textContent = `${solvedCount()}/${puzzles.length}`;
+      };
+
+      const renderTower = () => {
+        $("#towerStack").innerHTML = `<div class="tower-roof"></div>${Array.from({ length: puzzles.length }, (_, index) => puzzles.length - index).map((floor) => {
+          const done = Boolean(state.stars[floor]);
+          return `<div class="tower-brick ${done ? "done" : ""} ${floor === state.current ? "current" : ""}" style="width:${118 + (puzzles.length - floor) * 11}px"><span>T${floor}</span><i>${done ? VS.icon("check", 10) : floor <= state.unlocked ? VS.icon("play", 9) : VS.icon("lock", 9)}</i></div>`;
+        }).join("")}`;
+      };
+
+      const renderMap = () => {
+        const solved = solvedCount();
+        const pct = Math.round((solved / puzzles.length) * 100);
+        $("#mapPct").textContent = pct + "%";
+        $("#mapProgressBar").style.width = pct + "%";
+        $("#mapProgress").setAttribute("aria-valuenow", String(pct));
+        $("#floorMapList").innerHTML = Array.from({ length: puzzles.length }, (_, index) => puzzles.length - index).map((floor) => {
+          const puzzle = puzzles[floor - 1];
+          const locked = floor > state.unlocked;
+          const stars = state.stars[floor] || 0;
+          return `<button type="button" class="floor-btn ${floor === state.current ? "current" : ""} ${stars ? "done" : ""}" data-floor="${floor}" ${locked ? "disabled" : ""} aria-label="Tầng ${floor}: ${VS.esc(puzzle.title)}${locked ? ", chưa mở" : stars ? `, ${stars} sao` : ", đang mở"}">
+            <span class="floor-number">${locked ? VS.icon("lock", 13) : String(floor).padStart(2, "0")}</span>
+            <span class="floor-info"><b>${VS.esc(puzzle.title)}</b><span>${VS.esc(puzzle.topic)} · ${VS.esc(puzzle.diff)}</span></span>
+            <span class="floor-status">${locked ? VS.icon("lock", 12) : stars ? starRow(stars) : VS.icon("play", 12)}</span>
+          </button>`;
+        }).join("");
+      };
+
+      const renderStage = () => {
+        const floor = state.current;
+        const puzzle = puzzles[floor - 1];
+        const previousStars = state.stars[floor] || 0;
+        const success = justSolved === floor;
+        const earned = Math.max(previousStars, availableStars());
+        const gameCard = $("#gameCard");
+        const answerMarkup = puzzle.type === "number"
+          ? `<label for="answerInput">Nhập đáp án của bạn</label><input class="numeric-answer" id="answerInput" name="answer" type="text" inputmode="decimal" autocomplete="off" placeholder="Ví dụ: −2 hoặc 1/3" required>`
+          : `<input type="hidden" id="choiceAnswer" name="answer" value="${VS.esc(selectedChoice)}"><div class="option-grid" role="group" aria-label="Chọn đáp án">${puzzle.options.map((option, index) => `<button type="button" class="answer-option ${selectedChoice === option ? "active" : ""}" data-choice="${VS.esc(option)}" aria-pressed="${selectedChoice === option}"><span class="option-letter">${String.fromCharCode(65 + index)}</span><span>${VS.esc(option)}</span></button>`).join("")}</div>`;
+
+        gameCard.innerHTML = `
+          <div class="stage-top">
+            <span class="stage-floor">${VS.icon("layers", 16)} Tầng ${floor} / ${puzzles.length}</span>
+            <div class="stage-tags"><span class="badge badge-brand">${VS.esc(puzzle.topic)}</span><span class="badge ${puzzle.diff === "Dễ" ? "badge-ok" : puzzle.diff === "Khó" || puzzle.diff === "Chuyên sâu" ? "badge-warn" : "badge-accent"}">${VS.esc(puzzle.diff)}</span>${previousStars ? `<span class="badge">Tốt nhất: ${previousStars} sao</span>` : ""}</div>
+          </div>
+          <div class="floor-track" aria-hidden="true">${puzzles.map((_, index) => `<span class="${state.stars[index + 1] ? "done" : index + 1 === floor ? "current" : ""}"></span>`).join("")}</div>
+          <div class="mascot-coach">
+            <span data-mascot="shin" data-size="64" data-mood="${success ? "wow" : "happy"}"></span>
+            <div class="coach-bubble"><b>Shin đồng hành</b><p>${success ? (floor === puzzles.length ? "Chinh phục đỉnh tháp! Cậu làm được rồi!" : "Chính xác! Cánh cửa tiếp theo đã mở.") : VS.esc(puzzle.coach)}</p></div>
+          </div>
+          <h2>${VS.esc(puzzle.title)}</h2>
+          <p class="puzzle-prompt">${VS.esc(puzzle.prompt)}</p>
+          <div class="puzzle-equation">${VS.esc(puzzle.equation)}</div>
+          ${success ? `
+            <div class="puzzle-feedback success" role="status">${VS.icon("check", 20)}<div><b>${floor === puzzles.length ? "Bạn đã chinh phục Tháp Đại số!" : `Hoàn thành tầng ${floor}!`}</b><p>${VS.esc(puzzle.explanation)}</p><div class="reward-line">${starRow(earned)}<span>${earned > availableStars() ? `Giữ lại ${earned} sao tốt nhất` : `Nhận ${earned} sao`}</span></div></div></div>
+            <div class="next-actions">
+              ${floor < puzzles.length ? `<button class="btn btn-primary btn-sm" type="button" data-action="next">Lên tầng ${floor + 1} ${VS.icon("arrowr", 15)}</button>` : `<button class="btn btn-primary btn-sm" type="button" data-action="summary">Xem thành tích</button>`}
+              <button class="btn btn-ghost btn-sm" type="button" data-action="replay">Leo lại từ tầng 1</button>
+              <a class="btn btn-ghost btn-sm" href="matrix-practice.html#problemList">Sang bài tập nâng cao</a>
+            </div>` : `
+            <form class="answer-form" id="answerForm" novalidate>
+              ${answerMarkup}
+              <div class="answer-actions">
+                <button class="btn btn-primary btn-sm" type="submit">Kiểm tra đáp án ${VS.icon("arrowr", 15)}</button>
+                <button class="btn btn-ghost btn-sm" type="button" id="hintBtn" ${currentHints >= puzzle.hints.length ? "disabled" : ""}>${VS.icon("spark", 15)} Gợi ý (−1 sao)</button>
+              </div>
+            </form>
+            <div class="hint-box" id="hintBox" ${currentHints ? "" : "hidden"}></div>
+            <div class="puzzle-feedback" id="answerFeedback" role="status" aria-live="polite" hidden></div>
+            <div class="puzzle-footer"><span>Sao tối đa còn lại: <b id="starForecast">${availableStars()} sao</b></span><span>Chuỗi đúng: <b>${state.streak}</b> · Kỷ lục: <b>${state.bestStreak}</b></span></div>`}
+        `;
+        VS.mascot.mountSlots(gameCard);
+        const hintBox = $("#hintBox");
+        if (currentHints && hintBox) {
+          hintBox.innerHTML = `<b>Gợi ý ${currentHints}/${puzzle.hints.length}</b><br>${VS.esc(puzzle.hints[currentHints - 1])}`;
+        }
+      };
+
+      const renderAll = () => {
+        renderStats();
+        renderTower();
+        renderMap();
+        renderStage();
+      };
+
+      const selectFloor = (floor) => {
+        if (floor < 1 || floor > state.unlocked) return;
+        state.current = floor;
+        currentHints = 0;
+        currentMistakes = 0;
+        selectedChoice = "";
+        justSolved = null;
+        save();
+        renderAll();
+        if (window.innerWidth < 981) $("#towerGame").scrollIntoView({ behavior: "smooth", block: "start" });
+      };
+
+      const showError = (message) => {
+        const feedback = $("#answerFeedback");
+        if (!feedback) return;
+        feedback.className = "puzzle-feedback error";
+        feedback.innerHTML = `${VS.icon("alert", 19)}<div><b>Chưa chính xác</b><p>${VS.esc(message)}</p></div>`;
+        feedback.hidden = false;
+        const forecast = $("#starForecast");
+        if (forecast) forecast.textContent = availableStars() + " sao";
+        const card = $("#gameCard");
+        card.classList.remove("shake");
+        void card.offsetWidth;
+        card.classList.add("shake");
+        setTimeout(() => card.classList.remove("shake"), 350);
+      };
+
+      const parseNumeric = (value) => {
+        const normalized = String(value || "").trim().replace(/[−–—]/g, "-").replace(/\s+/g, "");
+        const parts = normalized.split("/");
+        const numberPattern = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/;
+        if (parts.length > 2 || !numberPattern.test(parts[0]) || (parts.length === 2 && !numberPattern.test(parts[1]))) return null;
+        const numerator = Number(parts[0]);
+        const denominator = parts.length === 2 ? Number(parts[1]) : 1;
+        if (!Number.isFinite(numerator) || !Number.isFinite(denominator) || denominator === 0) return null;
+        return numerator / denominator;
+      };
+
+      const celebrate = () => {
+        if (document.body.classList.contains("reduce-motion") || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        const layer = document.createElement("div");
+        layer.className = "confetti-layer";
+        layer.setAttribute("aria-hidden", "true");
+        const colors = ["#0e9f8a", "#4f46e5", "#ec4899", "#f59e0b", "#3b82f6"];
+        for (let i = 0; i < 42; i++) {
+          const piece = document.createElement("span");
+          piece.className = "confetti-piece";
+          piece.style.left = Math.random() * 100 + "%";
+          piece.style.background = colors[i % colors.length];
+          piece.style.animationDelay = Math.random() * .35 + "s";
+          piece.style.setProperty("--drift", (Math.random() * 180 - 90) + "px");
+          layer.appendChild(piece);
+        }
+        document.body.appendChild(layer);
+        setTimeout(() => layer.remove(), 2000);
+      };
+
+      $("#gameCard").addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (justSolved === state.current) return;
+        const puzzle = puzzles[state.current - 1];
+        const value = puzzle.type === "number" ? $("#answerInput").value.trim() : $("#choiceAnswer").value;
+        if (!value) {
+          showError(puzzle.type === "number" ? "Hãy nhập một đáp án trước khi kiểm tra." : "Hãy chọn một đáp án trước khi kiểm tra.");
+          return;
+        }
+        const correct = puzzle.type === "number" ? parseNumeric(value) === Number(puzzle.answer) : value === puzzle.answer;
+        if (!correct) {
+          currentMistakes++;
+          state.streak = 0;
+          save();
+          renderStats();
+          showError(puzzle.type === "number" && parseNumeric(value) === null ? "Định dạng chưa đúng. Bạn có thể nhập số nguyên, số thập phân hoặc phân số như 1/3." : "Thử lại nhé. Quan sát dấu, thứ tự phép tính hoặc mở một gợi ý.");
+          return;
+        }
+
+        const floor = state.current;
+        const previousStars = state.stars[floor] || 0;
+        const earnedStars = availableStars();
+        state.stars[floor] = Math.max(previousStars, earnedStars);
+        if (!earnedThisSession.has(floor)) {
+          state.streak++;
+          state.bestStreak = Math.max(state.bestStreak, state.streak);
+          earnedThisSession.add(floor);
+        }
+        state.unlocked = Math.max(state.unlocked, Math.min(puzzles.length, floor + 1));
+        justSolved = floor;
+        save();
+        renderStats();
+        renderTower();
+        renderMap();
+        renderStage();
+        celebrate();
+        VS.toast(floor === puzzles.length ? "Bạn đã chinh phục đỉnh tháp!" : `Đã mở tầng ${floor + 1}!`, "ok");
+      });
+
+      $("#gameCard").addEventListener("click", (event) => {
+        const choice = event.target.closest("[data-choice]");
+        if (choice) {
+          selectedChoice = choice.dataset.choice;
+          VS.$$("[data-choice]", $("#gameCard")).forEach((button) => {
+            const active = button === choice;
+            button.classList.toggle("active", active);
+            button.setAttribute("aria-pressed", String(active));
+          });
+          $("#choiceAnswer").value = selectedChoice;
+          const feedback = $("#answerFeedback");
+          if (feedback) feedback.hidden = true;
+          return;
+        }
+
+        const hint = event.target.closest("#hintBtn");
+        if (hint) {
+          const puzzle = puzzles[state.current - 1];
+          currentHints = Math.min(puzzle.hints.length, currentHints + 1);
+          const box = $("#hintBox");
+          box.hidden = false;
+          box.innerHTML = `<b>Gợi ý ${currentHints}/${puzzle.hints.length}</b><br>${VS.esc(puzzle.hints[currentHints - 1])}`;
+          hint.disabled = currentHints >= puzzle.hints.length;
+          $("#starForecast").textContent = availableStars() + " sao";
+          return;
+        }
+
+        const action = event.target.closest("[data-action]");
+        if (!action) return;
+        if (action.dataset.action === "next") selectFloor(Math.min(state.current + 1, state.unlocked));
+        if (action.dataset.action === "replay") selectFloor(1);
+        if (action.dataset.action === "summary") $(".tower-stats").scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+
+      $("#floorMapList").addEventListener("click", (event) => {
+        const button = event.target.closest("[data-floor]");
+        if (button && !button.disabled) selectFloor(Number(button.dataset.floor));
+      });
+
+      $("#resetTower").addEventListener("click", () => {
+        if (!window.confirm("Đặt lại toàn bộ sao, chuỗi đúng và các tầng đã mở?")) return;
+        try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+        state = defaultState();
+        currentHints = 0;
+        currentMistakes = 0;
+        selectedChoice = "";
+        justSolved = null;
+        earnedThisSession.clear();
+        renderAll();
+        VS.toast("Đã đặt lại Tháp Đại số.");
+      });
+
+      VS.$$("[data-icon]").forEach((el) => {
+        el.innerHTML = VS.icon(el.dataset.icon, Number(el.dataset.size) || 16);
+      });
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

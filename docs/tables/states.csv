@@ -1,0 +1,21 @@
+code,name,visual,copy_example,component,behavior,accessibility
+ST-L,Loading,Skeleton hoặc disabled button,Đang tải khóa học…,.skeleton;.btn[disabled],Giữ kích thước;chặn submit,aria-busy và aria-label
+ST-E,Empty,Icon+heading+CTA,Chưa có đề nào được mở,.empty,Không phải lỗi;đề xuất bước tiếp,Heading rõ ràng
+ST-X,Error,Notice danger hoặc field invalid,Điểm phải trong khoảng 0 – 10,.notice.danger;.field.invalid,Giữ dữ liệu;nói cách sửa,role=alert cho lỗi quan trọng
+ST-P,Pending,Badge warn,Chờ duyệt,.badge-warn,Chưa hoàn tất;có bước tiếp theo,Kèm text
+ST-R,Rejected,Badge danger,Bị từ chối,.badge-danger,Không cho tiếp tục,Kèm lý do nếu có
+ST-S,Success,Badge ok/toast/mascot,Đăng ký thành công!,.badge-ok;.toast.ok,Xác nhận ngắn,aria-live cho toast
+ST-D,Disabled,Opacity 55%,Chỉ mở khi bài có câu hỏi,.btn:disabled,Giải thích lý do,Không chỉ màu
+ST-C,Confirm,Dialog+nút danger,Xoá khóa học?,.dlg,Xác nhận trước thao tác huỷ,Focus trap+Esc
+ST-O,Exception,Toàn trang+mascot,Không tìm thấy trang,.empty,CTA quay lại,Heading+description
+ST-1,Chưa trả lời,Dấu gạch ngang,Chưa chọn,.ans-line,Không tính đúng sai,Text trạng thái
+ST-2,Trả lời đúng,Dấu check xanh,Đáp án đúng,.mark.ok,Hiển thị đáp án,Icon+text
+ST-3,Trả lời sai,Dấu cross đỏ,Chọn B · Đáp án D,.mark.no,Hiển thị đáp án đúng,Icon+text
+ST-4,Đã gắn cờ,Cờ+số lượng,3 câu đã gắn cờ,.badge-warn,Lọc câu cần xem lại,Nhãn số lượng
+ST-5,Hết giờ,Banner vàng+00:00,Đã hết giờ làm bài,.notice.warn,Tự nộp một lần,Thông báo rõ ràng
+ST-6,Có nháp,Notice info,Khôi phục bài làm đã lưu,.notice.info,Cho phôi phục nếu còn hạn,Nhãn thời điểm lưu
+ST-7,Ma trận suy biến,Warning,Ma trận không nghịch đảo được,.notice.warn,Không tính inverse,Kết quả text
+ST-8,Vô số nghiệm,Info,Nghiệm có 1 ẩn tự do,.notice,Hiển thị ẩn,Kèm vector riêng
+ST-9,Vô nghiệm,Warning,rank A khác rank A|b,.notice.warn,Kết luận vô nghiệm,Kèm giải thích
+ST-10,Banner paused,aria-pressed true,Đang tạm dừng,.banner,Dừng animation vẽ tĩnh,Nút có nhãn
+ST-11,Reduced motion,Không animation,Chuyển động đã giảm,.reduce-motion,Tắt animation transition,Ưu tiên thiết lập hệ thống

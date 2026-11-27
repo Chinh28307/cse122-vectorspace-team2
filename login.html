@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Đăng nhập · VectorSpace</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230e9f8a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css?v=20261126-5">
+</head>
+<body>
+  <a class="skip-link" href="#main">Bỏ qua điều hướng</a>
+  <div id="header-root"></div>
+
+  <main id="main" class="auth-wrap">
+    <div class="auth-split">
+      <aside class="auth-side side-login">
+        <div class="auth-side-floats" aria-hidden="true"><span style="top:10%;left:8%;font-size:22px">λ</span><span style="top:22%;right:10%;font-size:18px;animation-delay:1s">∑</span><span style="bottom:14%;left:12%;font-size:16px;animation-delay:2s">det</span><span style="bottom:24%;right:8%;font-size:20px;animation-delay:.5s">→</span></div>
+        <span data-mascot="shin" data-size="150" data-mood="happy"></span>
+        <div class="bubble">Chào cậu, tớ là Shin! Tớ đã giữ sẵn một chỗ trong không gian 3D cho cậu rồi.</div>
+        <h2>Đăng nhập để tiếp tục cuộc phiêu lưu toán học</h2>
+        <ul class="auth-points"><li>Lưu tiến độ học tập và điểm số</li><li>Nộp bài tự luận cho giảng viên chấm</li><li>Hỏi đáp cùng cộng đồng lớp học</li></ul>
+      </aside>
+      <div class="auth-mini" data-mascot="shin" data-size="72"></div>
+      <div class="auth-card">
+      <div class="card card-pad">
+        <div class="center mb-24">
+          <h1 style="font-size:24px">Đăng nhập</h1>
+          <p class="muted small">Tiếp tục hành trình Đại số tuyến tính của bạn.</p>
+        </div>
+        <div class="notice info mb-16" id="ctxNote" hidden></div>
+        <div class="notice danger mb-16" id="loginErr" hidden></div>
+        <form id="loginForm" novalidate>
+          <div class="field" id="fEmail">
+            <label for="email">Email</label>
+            <input type="email" id="email" placeholder="student@vs.edu.vn" autocomplete="username">
+            <span class="err">Email không hợp lệ.</span>
+          </div>
+          <div class="field" id="fPass">
+            <label for="password">Mật khẩu</label>
+            <div class="pw-wrap">
+              <input type="password" id="password" placeholder="••••••" autocomplete="current-password">
+              <button type="button" class="pw-toggle" id="pwToggle" aria-label="Hiện/ẩn mật khẩu">👁</button>
+            </div>
+            <span class="err">Vui lòng nhập mật khẩu.</span>
+          </div>
+          <div class="flex between mb-16">
+            <label class="check"><input type="checkbox" id="remember" checked> Ghi nhớ đăng nhập</label>
+            <a class="small" href="forgot-password.html">Quên mật khẩu?</a>
+          </div>
+          <button class="btn btn-primary btn-block" type="submit" id="btnLogin">Đăng nhập</button>
+        </form>
+        <div class="auth-foot">Chưa có tài khoản? <a href="register.html">Đăng ký ngay</a></div>
+        <hr class="hr">
+        <p class="xs muted center mb-8">Tài khoản demo — mật khẩu chung <span class="mono">123456</span></p>
+        <div class="demo-accounts">
+          <button class="demo-btn" type="button" data-demo="student@vs.edu.vn"><span>👩‍🎓 Sinh viên (Vũ Ngọc Chinh)</span><span>student@vs.edu.vn</span></button>
+          <button class="demo-btn" type="button" data-demo="teacher@vs.edu.vn"><span>👨‍🏫 Giảng viên (TS. Lê Minh Anh)</span><span>teacher@vs.edu.vn</span></button>
+          <button class="demo-btn" type="button" data-demo="admin@vs.edu.vn"><span>🛠️ Quản trị viên</span><span>admin@vs.edu.vn</span></button>
+        </div>
+      </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="footer-root"></div>
+  <script src="js/data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/main.js?v=20261126-4"></script>
+  <script src="js/mascots.js"></script>
+  <script src="js/banner.js"></script>
+  <script>
+    (function () {
+      const $ = VS.$;
+      const fEmail = $("#fEmail"), fPass = $("#fPass"), errBox = $("#loginErr"), btn = $("#btnLogin");
+      const setErr = (msg) => { errBox.textContent = msg; errBox.hidden = false; };
+      const clearErr = () => { errBox.hidden = true; fEmail.classList.remove("invalid"); fPass.classList.remove("invalid"); };
+
+      const next = VS.param("next");
+      if (next) $("#ctxNote").hidden = false, $("#ctxNote").innerHTML = "Bạn cần đăng nhập để tiếp tục. Sau khi đăng nhập, hệ thống sẽ đưa bạn trở lại trang trước.";
+
+      const session = VS.session.get();
+      if (session) {
+        $("#ctxNote").hidden = false;
+        $("#ctxNote").innerHTML = `Bạn đang đăng nhập với tên <b>${VS.esc(session.name)}</b> (${VS.ROLE[session.role]}). <a href="index.html">Về trang chủ</a> hoặc <a href="#" id="relogin">đăng nhập tài khoản khác</a>.`;
+        $("#relogin").addEventListener("click", (e) => { e.preventDefault(); VS.session.clear(); location.reload(); });
+      }
+
+      const as = VS.param("as");
+      if (as && ["student", "teacher", "admin"].includes(as)) {
+        $("#email").value = as + "@vs.edu.vn";
+        $("#password").value = "123456";
+      }
+      VS.$$("[data-demo]").forEach((b) => b.addEventListener("click", () => {
+        $("#email").value = b.dataset.demo;
+        $("#password").value = "123456";
+        clearErr();
+        VS.toast("Đã điền tài khoản demo — bấm Đăng nhập nhé.");
+      }));
+      $("#pwToggle").addEventListener("click", () => {
+        const p = $("#password");
+        p.type = p.type === "password" ? "text" : "password";
+      });
+
+      $("#loginForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        clearErr();
+        const email = $("#email").value.trim();
+        const pass = $("#password").value;
+        let ok = true;
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { fEmail.classList.add("invalid"); ok = false; }
+        if (!pass) { fPass.classList.add("invalid"); ok = false; }
+        if (!ok) return;
+        btn.disabled = true; btn.textContent = "Đang kiểm tra…";
+        try {
+          const s = await VS.session.login(email, pass);
+          VS.toast("Đăng nhập thành công. Chào " + s.name + "!");
+          const target = next && /^[a-z0-9\-]+\.html$/.test(next) ? next
+            : s.role === "admin" ? "admin-dashboard.html"
+            : s.role === "teacher" ? "lesson-editor.html"
+            : "my-progress.html";
+          setTimeout(() => (location.href = target), 500);
+        } catch (err) {
+          setErr(err.message);
+          btn.disabled = false; btn.textContent = "Đăng nhập";
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

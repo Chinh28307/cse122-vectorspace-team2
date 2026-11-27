@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard quản trị · VectorSpace</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230e9f8a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css?v=20261126-5">
+  <style>
+    .dash-split > :first-child { grid-column: span 8; }
+    .dash-split > :last-child { grid-column: span 4; }
+    .dash-chart { height: 240px; }
+    .feed { list-style: none; margin: 0; padding: 0; }
+    .feed li { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px dashed var(--line); }
+    .feed li:last-child { border-bottom: 0; }
+    .feed .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--brand); margin-top: 6px; flex: 0 0 auto; }
+    .feed .when { font-size: 11.5px; color: var(--muted); font-family: var(--mono); }
+    .set-row { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; padding: 12px 0; border-bottom: 1px dashed var(--line); }
+    .set-row:last-child { border-bottom: 0; }
+    .set-row b { font-size: 13.5px; display: block; }
+    .set-row span.d { font-size: 12px; color: var(--muted); }
+    .ql { display: grid; grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr)); gap: 10px; }
+    .ql > * { grid-column: span 6; }
+    .ql a { display: flex; gap: 10px; align-items: center; border: 1px solid var(--line); border-radius: 11px; padding: 11px 12px; font-size: 13px; font-weight: 600; color: var(--ink); background: var(--surface); transition: .15s; }
+    .ql a:hover { border-color: var(--brand); background: var(--surface-2); }
+    @media (max-width: 900px) { .dash-split > :nth-child(n) { grid-column: 1 / -1; } }
+  </style>
+</head>
+<body data-auth="admin">
+  <a class="skip-link" href="#main">Bỏ qua điều hướng</a>
+  <div id="header-root"></div>
+
+  <main id="main">
+    <section class="container" style="padding-top:34px;padding-bottom:50px">
+      <div class="sec-head">
+        <div>
+          <span class="eyebrow">Quản trị viên</span>
+          <h1 style="font-size:clamp(26px,3.6vw,38px);letter-spacing:-.02em">Tổng quan hệ thống</h1>
+          <p class="muted">Theo dõi hoạt động dạy – học, cấu hình hệ thống và truy cập nhanh các khu vực quản trị.</p>
+        </div>
+        <div class="flex" style="gap:8px;flex-wrap:wrap">
+          <a class="btn btn-ghost btn-sm" href="admin-users.html">Người dùng</a>
+          <button class="btn btn-ghost btn-sm" id="resetBtn" style="color:var(--danger)">Đặt lại dữ liệu</button>
+        </div>
+      </div>
+
+      <div id="maintBanner"></div>
+      <div class="grid cols-4 mb-16" id="dashKpis"></div>
+
+      <div class="grid dash-split mb-16">
+        <div class="grid" style="gap:16px">
+          <div class="card card-pad">
+            <div class="flex" style="justify-content:space-between;margin-bottom:10px">
+              <h3 style="font-size:16px">Người dùng theo vai trò</h3>
+              <span class="xs muted" id="chart1Note"></span>
+            </div>
+            <div class="canvas-box dash-chart"><canvas id="roleChart" role="img" aria-label="Biểu đồ số lượng người dùng theo vai trò"></canvas></div>
+          </div>
+          <div class="card card-pad">
+            <div class="flex" style="justify-content:space-between;margin-bottom:10px">
+              <h3 style="font-size:16px">Bài nộp theo hình thức</h3>
+              <span class="xs muted" id="chart2Note"></span>
+            </div>
+            <div class="canvas-box dash-chart"><canvas id="subChart" role="img" aria-label="Biểu đồ số bài nộp theo hình thức"></canvas></div>
+          </div>
+        </div>
+
+        <div class="grid" style="gap:16px">
+          <div class="card card-pad">
+            <div class="flex" style="justify-content:space-between;margin-bottom:6px">
+              <h3 style="font-size:16px">Hoạt động gần đây</h3>
+              <a class="xs" href="notifications.html">Thông báo</a>
+            </div>
+            <ul class="feed" id="feed"></ul>
+          </div>
+          <div class="card card-pad">
+            <h3 style="font-size:16px;margin-bottom:4px">Cấu hình hệ thống</h3>
+            <p class="xs muted mb-8">Lưu cục bộ trên trình duyệt (mock API).</p>
+            <div class="set-row">
+              <div><b>Chế độ bảo trì</b><span class="d">Hiển thị cảnh báo cho sinh viên, giảng viên.</span></div>
+              <label class="switch"><input type="checkbox" id="swMaint" aria-label="Chế độ bảo trì"><span></span></label>
+            </div>
+            <div class="set-row">
+              <div><b>Duyệt thủ công</b><span class="d">Tài khoản mới cần quản trị viên phê duyệt.</span></div>
+              <label class="switch"><input type="checkbox" id="swApprove" aria-label="Duyệt thủ công"><span></span></label>
+            </div>
+            <div class="set-row">
+              <div><b>Email thông báo</b><span class="d">Gửi email khi có bài tập mới và điểm.</span></div>
+              <label class="switch"><input type="checkbox" id="swEmail" aria-label="Email thông báo"><span></span></label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid cols-2" style="align-items:start">
+        <div class="card card-pad">
+          <h3 style="font-size:16px;margin-bottom:4px">Truy cập nhanh</h3>
+          <p class="xs muted mb-8">Các khu vực quản trị và công cụ dùng chung.</p>
+          <div class="ql" id="quickLinks"></div>
+        </div>
+        <div class="card card-pad">
+          <h3 style="font-size:16px;margin-bottom:10px">Tình trạng dữ liệu</h3>
+          <div class="grid" style="gap:9px;font-size:13.5px" id="health"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="footer-root"></div>
+  <script src="js/data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/main.js?v=20261126-4"></script>
+  <script src="js/mascots.js"></script>
+  <script src="js/banner.js"></script>
+  <script>
+    (function () {
+      const $ = VS.$;
+      const db = VS.db();
+      db.settings = Object.assign({ maintenance: false, approve: true, email: true }, db.settings || {});
+      const cfg = db.settings;
+
+      const byRole = (r) => db.users.filter(u => u.role === r).length;
+      const pendingUsers = db.users.filter(u => u.status === "pending").length;
+      const pendingSubs = db.submissions.filter(s => s.status !== "graded" && s.status !== "cancelled").length;
+      const openQa = db.qa.filter(q => !q.resolved).length;
+      const pubLessons = db.lessons.filter(l => l.status === "published").length;
+      const graded = db.submissions.filter(s => s.status === "graded");
+
+      function renderKpis() {
+        $("#dashKpis").innerHTML = `
+          <a class="card kpi" href="admin-users.html">
+            <span class="kpi-ic">${VS.icon("users", 18)}</span>
+            <span class="num">${db.users.length}</span>
+            <span class="lbl">Người dùng</span>
+            <span class="delta">${pendingUsers ? `${pendingUsers} chờ duyệt` : "Không có chờ duyệt"}</span>
+          </a>
+          <a class="card kpi" href="admin-courses.html">
+            <span class="kpi-ic" style="background:var(--accent-soft);color:var(--accent)">${VS.icon("layers", 18)}</span>
+            <span class="num">${db.courses.filter(c => c.status === "active").length}/${db.courses.length}</span>
+            <span class="lbl">Khóa học hoạt động</span>
+            <span class="delta" style="color:var(--muted)">${db.chapters.length} chương · ${pubLessons} bài giảng</span>
+          </a>
+          <a class="card kpi" href="grading.html">
+            <span class="kpi-ic" style="background:var(--warn-soft);color:var(--warn)">${VS.icon("edit", 18)}</span>
+            <span class="num">${pendingSubs}</span>
+            <span class="lbl">Bài nộp chờ chấm</span>
+            <span class="delta" style="color:var(--muted)">${graded.length} bài đã chấm</span>
+          </a>
+          <a class="card kpi" href="qa.html">
+            <span class="kpi-ic" style="background:var(--info-soft);color:var(--info)">${VS.icon("users", 18)}</span>
+            <span class="num">${openQa}</span>
+            <span class="lbl">Câu hỏi chưa giải quyết</span>
+            <span class="delta" style="color:var(--muted)">${db.qa.length} câu hỏi Q&amp;A</span>
+          </a>`;
+      }
+
+      function renderFeed() {
+        const acts = db.activity.slice().sort((a, b) => b.time.localeCompare(a.time)).slice(0, 7);
+        $("#feed").innerHTML = acts.map(a => `<li>
+          <span class="dot"></span>
+          <div style="min-width:0">
+            <div style="font-size:13.5px;line-height:1.5">${VS.esc(a.text)}</div>
+            <div class="when">${VS.fmtDate(a.time.slice(0, 10))} · ${a.time.slice(11)}</div>
+          </div>
+        </li>`).join("") || `<li class="xs muted">Chưa có hoạt động.</li>`;
+      }
+
+      function renderHealth() {
+        const bytes = (() => { try { return (localStorage.getItem("vs_db_v1") || "").length; } catch (e) { return 0; } })();
+        const rows = [
+          ["API giả lập (localStorage)", true, "Khóa vs_db_v1"],
+          ["Dữ liệu mẫu đã nạp", Array.isArray(db.users) && db.users.length > 0, `${Object.keys(db).length} bảng dữ liệu`],
+          ["Dung lượng lưu trữ", bytes > 0 && bytes < 4500000, (bytes / 1024).toFixed(1) + " KB"],
+          ["Máy chủ thật", false, "Chưa kết nối — chỉ dùng cho đồ án"]
+        ];
+        $("#health").innerHTML = rows.map(([name, ok, note]) => `<div class="flex" style="justify-content:space-between;gap:10px">
+          <span>${VS.esc(name)}</span>
+          <span class="flex" style="gap:6px">
+            <span class="xs muted">${VS.esc(note)}</span>
+            ${ok ? VS.badge("active") : VS.badge("draft")}
+          </span></div>`).join("");
+      }
+
+      function renderQuickLinks() {
+        $("#quickLinks").innerHTML = [
+          ["admin-users.html", "users", "Quản lý người dùng"],
+          ["admin-courses.html", "layers", "Khóa học & chương"],
+          ["assignment-manager.html", "cards", "Bài tập & đề"],
+          ["class-stats.html", "chart", "Thống kê lớp"],
+          ["lesson-editor.html", "book", "Soạn bài giảng"],
+          ["settings.html", "settings", "Cài đặt tài khoản"]
+        ].map(([href, ic, label]) => `<a href="${href}">${VS.icon(ic, 16)} ${label}</a>`).join("");
+      }
+
+      function renderBanner() {
+        $("#maintBanner").innerHTML = cfg.maintenance
+          ? `<div class="notice warn mb-16">${VS.icon("alert", 15)} Hệ thống đang ở <b>chế độ bảo trì</b>. Sinh viên và giảng viên sẽ thấy cảnh báo khi đăng nhập.</div>`
+          : "";
+        $("#swMaint").checked = !!cfg.maintenance;
+        $("#swApprove").checked = !!cfg.approve;
+        $("#swEmail").checked = !!cfg.email;
+      }
+
+      function drawCharts() {
+        const reduced = document.body.classList.contains("reduce-motion");
+        $("#chart1Note").textContent = "Tổng " + db.users.length + " tài khoản";
+        $("#chart2Note").textContent = "Tổng " + db.submissions.length + " bài nộp";
+        VS.chart.bar($("#roleChart"), [
+          { label: "Sinh viên", value: byRole("student"), color: "#0e9f8a" },
+          { label: "Giảng viên", value: byRole("teacher"), color: "#4f46e5" },
+          { label: "Quản trị", value: byRole("admin"), color: "#d97706" }
+        ], { max: Math.max(byRole("student"), byRole("teacher"), byRole("admin"), 2), values: !reduced });
+        VS.chart.bar($("#subChart"), [
+          { label: "Bài tập", value: db.submissions.filter(s => s.kind === "assignment").length, color: "#0e9f8a" },
+          { label: "Đề kiểm tra", value: db.submissions.filter(s => s.kind === "exam").length, color: "#4f46e5" },
+          { label: "Luyện tập", value: db.submissions.filter(s => s.kind === "practice").length, color: "#d97706" }
+        ], { max: Math.max(db.submissions.length, 4), values: !reduced });
+      }
+
+      $("#resetBtn").onclick = () => {
+        if (!confirm("Đặt lại toàn bộ dữ liệu về bản mẫu? Mọi thay đổi (người dùng, bài giảng, điểm) sẽ mất.")) return;
+        VS.store.reset();
+        VS.toast("Đã đặt lại dữ liệu mẫu.");
+        setTimeout(() => location.reload(), 600);
+      };
+
+      [["swMaint", "maintenance", "Chế độ bảo trì"], ["swApprove", "approve", "Duyệt thủ công"], ["swEmail", "email", "Email thông báo"]].forEach(([id, key, label]) => {
+        $("#" + id).onchange = (e) => {
+          cfg[key] = e.target.checked;
+          VS.save(); renderBanner();
+          VS.toast(`${label}: ${e.target.checked ? "bật" : "tắt"}.`);
+        };
+      });
+
+      let t;
+      window.addEventListener("resize", () => { clearTimeout(t); t = setTimeout(drawCharts, 180); });
+      $("#themeBtn");
+
+      renderKpis(); renderFeed(); renderHealth(); renderQuickLinks(); renderBanner();
+      setTimeout(drawCharts, 80);
+      const themeBtn = $("#themeBtn");
+      if (themeBtn) themeBtn.addEventListener("click", () => setTimeout(drawCharts, 80));
+    })();
+  </script>
+</body>
+</html>

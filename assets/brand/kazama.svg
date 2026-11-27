@@ -1,0 +1,37 @@
+<svg viewBox="0 0 140 140" width="160" height="160" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Kazama"><title>Kazama — VectorSpace</title><style>.m-bob{animation:mbob 3.2s ease-in-out infinite}.m-bob-slow{animation-duration:4.2s}@keyframes mbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}.m-wave{animation:mwave 1.7s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes mwave{0%,100%{transform:rotate(0)}50%{transform:rotate(-24deg)}}.m-eye{animation:mblink 4.4s infinite;transform-box:fill-box;transform-origin:center}.m-eye2{animation-delay:.12s}@keyframes mblink{0%,91%,100%{transform:scaleY(1)}94%{transform:scaleY(.08)}}.m-squish{animation:msquish 2.9s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes msquish{0%,100%{transform:scale(1,1)}50%{transform:scale(1.05,.94)}}.m-look{animation:mlook 5.2s ease-in-out infinite}@keyframes mlook{0%,100%{transform:translateX(0)}25%{transform:translateX(2.4px)}60%{transform:translateX(-2.4px)}}.m-cell{opacity:.28;animation:mcell 2.4s infinite}.m-cell2{animation-delay:.6s}.m-cell3{animation-delay:1.2s}.m-cell4{animation-delay:1.8s}@keyframes mcell{0%,100%{opacity:.25}50%{opacity:.95}}.m-antenna{animation:mglow 1.8s ease-in-out infinite}@keyframes mglow{0%,100%{opacity:1}50%{opacity:.4}}.m-spark{animation:mspark 2.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}.m-spark2{animation-delay:1.1s}@keyframes mspark{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.5);opacity:.45}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}</style>
+        <defs>
+          <linearGradient id="mg17_a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#60a5fa"></stop><stop offset="1" stop-color="#3b82f6"></stop></linearGradient>
+          <linearGradient id="mg17_b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#60a5fa"></stop><stop offset="1" stop-color="#3b82f6"></stop></linearGradient>
+          <linearGradient id="mg17_c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#60a5fa"></stop><stop offset="1" stop-color="#3b82f6"></stop></linearGradient>
+        </defs>
+        
+    <g class="m-bob">
+      <ellipse cx="70" cy="132" rx="33" ry="5" fill="#0f172a" opacity=".09"></ellipse>
+      <path d="M53 112 L52 126" stroke="#ffd9b5" stroke-width="10" stroke-linecap="round"></path>
+      <path d="M87 112 L88 126" stroke="#ffd9b5" stroke-width="10" stroke-linecap="round"></path>
+      <rect x="47" y="122" width="12" height="8" rx="3" fill="#fff"></rect>
+      <rect x="81" y="122" width="12" height="8" rx="3" fill="#fff"></rect>
+      <path d="M44 129 Q52 126 60 130 L59 135 H43Z" fill="#1d4ed8"></path>
+      <path d="M80 130 Q88 126 96 129 L97 135 H81Z" fill="#1d4ed8"></path>
+      <path d="M45 88 Q34 94 31 106" stroke="#ffd9b5" stroke-width="9" fill="none" stroke-linecap="round"></path>
+      <g class="m-wave" style="transform-origin:95px 88px"><path d="M95 88 Q110 83 109 67" stroke="#ffd9b5" stroke-width="9" fill="none" stroke-linecap="round"></path><circle cx="109" cy="64" r="5" fill="#ffd9b5"></circle></g>
+      <rect x="43" y="79" width="54" height="35" rx="12" fill="#3b82f6"></rect>
+      <path d="M58 80 Q70 88 82 80" fill="none" stroke="#fff" stroke-width="2" opacity=".45"></path>
+      <rect x="47" y="107" width="46" height="16" rx="5" fill="#1e3a8a"></rect>
+      <rect x="65" y="74" width="10" height="10" rx="4" fill="#ffd9b5"></rect>
+      <ellipse cx="70" cy="53" rx="33" ry="31" fill="#ffd9b5"></ellipse>
+      <ellipse cx="38" cy="56" rx="5" ry="8" fill="#ffd9b5"></ellipse>
+      <ellipse cx="102" cy="56" rx="5" ry="8" fill="#ffd9b5"></ellipse>
+      
+        <path d="M38 44 Q37 20 60 18 Q88 16 102 39 L99 49 Q91 34 79 30 Q64 39 44 35Z" fill="#1f2937"></path>
+        <path d="M62 20 Q72 29 87 26" stroke="#475569" stroke-width="3" fill="none" stroke-linecap="round"></path>
+      
+      <path d="M50 41 Q58 37 65 41M75 41 Q82 37 90 41" stroke="#292524" stroke-width="3.2" fill="none" stroke-linecap="round"></path>
+      <g class="m-eye" style="transform-origin:58px 53px"><ellipse cx="58" cy="53" rx="4.2" ry="6" fill="#292524"></ellipse><circle cx="59.2" cy="51" r="1.4" fill="#fff"></circle></g>
+      <g class="m-eye m-eye2" style="transform-origin:82px 53px"><ellipse cx="82" cy="53" rx="4.2" ry="6" fill="#292524"></ellipse><circle cx="83.2" cy="51" r="1.4" fill="#fff"></circle></g>
+      <g fill="none" stroke="#475569" stroke-width="1.8"><circle cx="58" cy="53" r="9"></circle><circle cx="82" cy="53" r="9"></circle><path d="M67 53h6M49 52l-5-2M91 52l5-2"></path></g>
+      <ellipse cx="50" cy="62" rx="5" ry="3" fill="#fb7185" opacity=".45"></ellipse>
+      <ellipse cx="90" cy="62" rx="5" ry="3" fill="#fb7185" opacity=".45"></ellipse>
+      <path d="M62 62 Q70 69 78 62" stroke="#7c2d12" stroke-width="2.2" fill="none" stroke-linecap="round"></path>
+    </g>
+      </svg>
